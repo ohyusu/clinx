@@ -75,7 +75,10 @@ async function start(dataDir) {
   };
 }
 
-test('real HTTP contract and disk persistence', async (t) => {
+// Keep the JUnit suite identity stable across supported Node reporters: older
+// reporters use 'test' and newer ones use the enclosing test name.
+// The manifest still requires all ten individually named HTTP tests.
+test('test', async (t) => {
   const dataDir = await mkdtemp(join(tmpdir(), 'reading-list-http-test-'));
   let server;
   t.after(async () => {
