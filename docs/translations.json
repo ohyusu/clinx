@@ -10,8 +10,8 @@
     {
       "source": "CONTRIBUTING.md",
       "translation": "CONTRIBUTING.zh-CN.md",
-      "sourceSha256": "47bbdc6d21ce1e879b580768e7fb0c500ffdc437a95be8f26c630bb2680cb4a8",
-      "translationSha256": "54e2204c694dd8fab3312d42dda41d9ec119eb6e77375864cb4ff219d4079395"
+      "sourceSha256": "209a7b99e64eec534bdaf89ca88ae56e961b82fbbcdea29d4cfb102f971ffe96",
+      "translationSha256": "c8acac5de1b1e368aa051f67cc2034e3c35ec4321e13cd4107594dc312e9a54c"
     },
     {
       "source": "docs/en/adoption.md",
@@ -64,8 +64,8 @@
     {
       "source": "docs/en/installation.md",
       "translation": "docs/zh-CN/installation.md",
-      "sourceSha256": "bff355a8bb61c982320e2fd541116b54ed9d9400769f13a4d2d098830f6500fc",
-      "translationSha256": "685c5c920e1bb85eb4dc71afa42099ecd16e2931b8b288fecf0cda3bcef34752"
+      "sourceSha256": "afdb831cbc8333dbf99600932859e407c4b510f21a9959a6c9edce91a245b064",
+      "translationSha256": "39f1c2ed927b331204947559e269c1b43f53cd2a24186173b650397f94080d41"
     },
     {
       "source": "docs/en/knowledge.md",
@@ -154,8 +154,8 @@
     {
       "source": "SECURITY.md",
       "translation": "SECURITY.zh-CN.md",
-      "sourceSha256": "0173f88499b0a7047adc39deaff511600cdf823b1993bc7c3480018d2aad4592",
-      "translationSha256": "dde7e5e0e6de3f1d4c0514d05637eb974eef9190d5cd870f5499c9a8220e8cc2"
+      "sourceSha256": "bfb5a86449196ae7a12b5f3c2cf837abf4651ce1954fe837382d152386767f0a",
+      "translationSha256": "44e0c4792ae0cc0165687fb8e879565743166d90cd048c83570092cb0044ab88"
     }
   ]
 }
