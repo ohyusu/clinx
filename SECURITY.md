@@ -59,7 +59,7 @@ do not validate the truth of test assertions or remote observations.
 
 Do not put secrets, proprietary source or a weaponized live-target reproduction in
 a public issue. Use "Report a vulnerability" on the
-[repository Security page](https://github.com/yusu1210/clinx/security) when available.
+[repository Security page](https://github.com/ohyusu/clinx/security) when available.
 If the private entry is absent, open an issue requesting a private channel without
 disclosing vulnerability details; share a minimal synthetic reproduction only after
 establishing a genuine private channel. Include the version, impact and safe reproduction steps.

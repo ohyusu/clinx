@@ -50,7 +50,7 @@ not a requirement for the business project's package manager.
 To prepare a local package from reviewed source today:
 
 ```sh
-git clone https://github.com/yusu1210/clinx.git
+git clone https://github.com/ohyusu/clinx.git
 cd clinx
 npm ci
 npm run bundle

@@ -58,7 +58,7 @@ CLI 语义归属代码与 Schema，Agent 指令归属 Skill。发现错误时修
 
 ## 问题反馈与贡献
 
-非敏感问题使用[仓库 Issues](https://github.com/yusu1210/clinx/issues)。
+非敏感问题使用[仓库 Issues](https://github.com/ohyusu/clinx/issues)。
 提供版本、OS/Node、最小合成输入、精确命令、预期与实际行为。
 先脱敏，不上传整个私有工程或 `.clinx` 目录。漏洞遵循[安全反馈](SECURITY.zh-CN.md#反馈)。
 
@@ -68,7 +68,7 @@ PR 说明问题、取舍、测试和相关文档变化，分离无关重构。
 ## 发布准备
 
 源码公开与 npm 发布是两个决定。公开仓库为
-[yusu1210/clinx](https://github.com/yusu1210/clinx)；
+[ohyusu/clinx](https://github.com/ohyusu/clinx)；
 npm 发布明确获准前保留 `private: true`。
 
 维护者需完成：

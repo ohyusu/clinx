@@ -4,11 +4,11 @@
   "description": "AI-native full-stack engineering: a methodology, portable skills, and optional CLI for agent-led, verified software delivery.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yusu1210/clinx.git"
+    "url": "git+https://github.com/ohyusu/clinx.git"
   },
-  "homepage": "https://github.com/yusu1210/clinx#readme",
+  "homepage": "https://github.com/ohyusu/clinx#readme",
   "bugs": {
-    "url": "https://github.com/yusu1210/clinx/issues"
+    "url": "https://github.com/ohyusu/clinx/issues"
   },
   "keywords": [
     "ai-native",
@@ -19,6 +19,11 @@
   ],
   "private": true,
   "license": "MIT",
+  "author": {
+    "name": "Yusu",
+    "email": "yusu1210@126.com",
+    "url": "https://github.com/ohyusu"
+  },
   "type": "module",
   "engines": {
     "node": ">=22.16.0"

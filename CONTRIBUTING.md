@@ -77,7 +77,7 @@ This catches forgotten review; it cannot establish translation accuracy or revie
 
 ## Issues and contributions
 
-Use [issues](https://github.com/yusu1210/clinx/issues) for non-sensitive reports.
+Use [issues](https://github.com/ohyusu/clinx/issues) for non-sensitive reports.
 Include the version, OS/Node, minimal synthetic input, exact command, expected and
 actual behavior. Review/redact logs first; do not upload an entire private checkout
 or `.clinx` directory. Follow [security reporting](SECURITY.md#reporting) for vulnerabilities.
@@ -89,7 +89,7 @@ repository's MIT license; only contribute material you have the right to share.
 ## Release readiness
 
 Source publication and npm publication are separate decisions. The public repository
-is [yusu1210/clinx](https://github.com/yusu1210/clinx). The npm manifest keeps
+is [ohyusu/clinx](https://github.com/ohyusu/clinx). The npm manifest keeps
 `private: true` until registry publication is explicitly authorized.
 
 Before a release, the owner must:

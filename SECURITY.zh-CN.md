@@ -38,7 +38,7 @@ JSON 格式错误只指出文件，不回显内容；这不等于命令日志或
 ## 反馈
 
 不要在公开 Issue 中提交凭据、私有源码或可直接攻击真实目标的复现。
-在[仓库安全页面](https://github.com/yusu1210/clinx/security)使用可用的
+在[仓库安全页面](https://github.com/ohyusu/clinx/security)使用可用的
 “Report a vulnerability” 私密入口。如果看不到该入口，公开问题中只请求维护者建立私密渠道，
 不要包含漏洞细节；建立真实私密联系后再提供最小合成复现。
 

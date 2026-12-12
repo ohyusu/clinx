@@ -43,7 +43,7 @@ clinx --help
 目前也可以从已审阅源码自行准备一次本地包：
 
 ```sh
-git clone https://github.com/yusu1210/clinx.git
+git clone https://github.com/ohyusu/clinx.git
 cd clinx
 npm ci
 npm run bundle
