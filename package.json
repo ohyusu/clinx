@@ -104,8 +104,8 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "fast-xml-parser": "5.11.1",
-    "zod": "4.6.2"
+    "fast-xml-parser": "5.12.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "22.20.2",
