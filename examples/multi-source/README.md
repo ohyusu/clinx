@@ -27,7 +27,7 @@ Only the service has a contract document; the client and policy need no new maps
 `AGENTS.md`. Their existing code and tests are the entry points. These directories
 stand in for independently owned repositories; the fixture does not create Git repos.
 The workspace links source-owned facts and holds cross-source navigation and task
-decisions. No per-source initialization is needed. See [workspace ownership](https://github.com/yusu1210/clinx/blob/main/docs/en/workspace.md)
+decisions. No per-source initialization is needed. See [workspace ownership](https://github.com/ohyusu/clinx/blob/main/docs/en/workspace.md)
 for read-only sources, existing documentation systems and parallel checkouts.
 
 With an installed CLI, create an isolated copy without a source checkout:
@@ -49,7 +49,7 @@ the server. Exit 0 supports the declared local observation only.
 
 To resume, pass the returned receipt path to
 `clinx reconcile visible-notices --root WORKSPACE --receipt PATH`. A checkpoint can be
-recorded using the [ordinary handoff command](https://github.com/yusu1210/clinx/blob/main/docs/en/walkthrough.md).
+recorded using the [ordinary handoff command](https://github.com/ohyusu/clinx/blob/main/docs/en/walkthrough.md).
 For the guides matching your installed version, use `clinx resources`.
 
 The checkout's `test/multi-source.test.mjs` regression demonstrates:

@@ -124,8 +124,8 @@
     {
       "source": "examples/multi-source/README.md",
       "translation": "examples/multi-source/README.zh-CN.md",
-      "sourceSha256": "06614a64233d141f01a7c0775f96dd9bb161f0ad0efb061ad19523c030242592",
-      "translationSha256": "8f8e147e5cb5f9fd4153ebf8145c232d5ee75f1cf2a162eed20ee783249e7209"
+      "sourceSha256": "c9d6ffbb7fb3f2a3f45d366dcebc802f8ec3ab02aaef764889319eacffecb5d5",
+      "translationSha256": "dab3529e5abe06966c12198e511c299fce85a4573796332aacaa27563a9b0d6a"
     },
     {
       "source": "examples/node-picker/README.md",
