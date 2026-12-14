@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { root, put, json } from './helpers.mjs';
-import { digest } from '../evals/benchmark/scripts/baseline.mjs';
+import { digest, readSnapshotFile } from '../evals/benchmark/scripts/baseline.mjs';
 import { captureDesignRecords } from '../evals/benchmark/scripts/design-records.mjs';
 
 const pack = join(root, 'evals/benchmark');
@@ -44,6 +44,17 @@ test('design record capture is bounded, layout independent and does not follow l
   assert.equal(snapshot.files[0].sha256, digest('reviewable proposal'));
   await put(join(project, 'oversize.md'), 'x'.repeat(2 * 1024 * 1024 + 1));
   await assert.rejects(captureDesignRecords(project), /size limit/);
+});
+
+test('benchmark snapshot reads enforce byte bounds and reject symbolic links', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'clinx-snapshot-read-'));
+  const path = join(directory, 'source.txt');
+  await put(path, 'data');
+  assert.equal((await readSnapshotFile(path, 4)).content.toString('utf8'), 'data');
+  await assert.rejects(readSnapshotFile(path, 3), /size limit/);
+  await symlink(path, join(directory, 'alias.txt'));
+  await assert.rejects(readSnapshotFile(join(directory, 'alias.txt')));
+  await assert.rejects(readSnapshotFile(directory), /size limit/);
 });
 
 test('benchmark preparation refuses existing directories, files and symlinks without removing data', async () => {

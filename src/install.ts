@@ -37,11 +37,11 @@ type Installation = z.infer<typeof installationSchema>;
 function assetProvenance(record: Installation | null, packaged: Map<string, Buffer>) {
   const sameVersionDifferentAssets = Boolean(
     record &&
-      record.packageVersion === version &&
-      (record.files.length !== packaged.size ||
-        record.files.some(
-          (file) => !packaged.has(file.path) || sha256(packaged.get(file.path)!) !== file.sha256,
-        )),
+    record.packageVersion === version &&
+    (record.files.length !== packaged.size ||
+      record.files.some(
+        (file) => !packaged.has(file.path) || sha256(packaged.get(file.path)!) !== file.sha256,
+      )),
   );
   return {
     packageRoot: packageAsset(),

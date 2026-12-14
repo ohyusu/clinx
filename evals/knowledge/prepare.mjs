@@ -15,11 +15,18 @@ const maxBytes = 1024 * 1024;
 
 // Reads data only. Reject links/special files and bound input before parsing or copying.
 async function readRegular(path) {
-  if (!(await lstat(path)).isFile()) throw new Error('Expected a regular evaluation file');
-  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  const handle = await open(
+    path,
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  ).catch((error) => {
+    if (error.code === 'ELOOP')
+      throw new Error('Expected a regular evaluation file', { cause: error });
+    throw error;
+  });
   try {
     const stat = await handle.stat();
-    if (!stat.isFile() || stat.size > maxBytes) throw new Error('Evaluation file exceeds limits');
+    if (!stat.isFile()) throw new Error('Expected a regular evaluation file');
+    if (stat.size > maxBytes) throw new Error('Evaluation file exceeds limits');
     const bytes = Buffer.alloc(maxBytes + 1);
     let size = 0;
     while (size < bytes.length) {

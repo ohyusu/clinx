@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { fixture, put } from './helpers.mjs';
 import { releaseFindings, assertPublicFile } from '../scripts/release-scan.mjs';
 
@@ -26,6 +27,8 @@ test('public-file checks reject credential paths, private endpoints and task his
   const cases = [
     ['https://' + 'example.corp.' + 'invalid/path', 'private-host'],
     ['/' + 'Users/' + 'example/project/', 'local-home'],
+    ['/' + 'Users/' + 'sample/project/', 'local-home'],
+    ['/' + 'home/' + 'someone/project/', 'local-home'],
     ['-----BEGIN ' + 'PRIVATE KEY-----', 'private-key'],
     ['ghp_' + 'a'.repeat(36), 'access-token'],
     ['npm_' + 'a'.repeat(36), 'access-token'],
@@ -39,6 +42,7 @@ test('public-file checks reject credential paths, private endpoints and task his
   );
   assert.deepEqual(releaseFindings('.npmrc', 'registry=https://registry.npmjs.org\n'), []);
   assert.deepEqual(releaseFindings('docs/example.md', '/path/to/project'), []);
+  assert.deepEqual(releaseFindings('docs/example.md', '/' + 'home/' + 'line\nbreak/project'), []);
 });
 
 test('public-file diagnostics do not print the potentially sensitive match', async () => {
@@ -51,4 +55,20 @@ test('public-file diagnostics do not print the potentially sensitive match', asy
     assert.ok(!error.message.includes(secret));
     return true;
   });
+});
+
+test('public-file reads accept ordinary files and reject links, directories and oversized input', async () => {
+  const dir = await fixture();
+  const path = join(dir, 'public.txt');
+  await put(path, 'MIT License');
+  assert.equal(await assertPublicFile(path, 'public.txt'), 'MIT License');
+  await symlink(path, join(dir, 'linked.txt'));
+  await assert.rejects(assertPublicFile(join(dir, 'linked.txt'), 'linked.txt'));
+  await mkdir(join(dir, 'directory'));
+  await assert.rejects(
+    assertPublicFile(join(dir, 'directory'), 'directory'),
+    /Unsupported public file/,
+  );
+  await writeFile(path, Buffer.alloc(8 * 1024 * 1024 + 1));
+  await assert.rejects(assertPublicFile(path, 'public.txt'), /Unsupported public file/);
 });
