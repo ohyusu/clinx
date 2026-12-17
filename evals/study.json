@@ -1,0 +1,49 @@
+{
+  "id": "reader-trial",
+  "phase": "fixture",
+  "comparison": "matched",
+  "audience": "catalog",
+  "seed": "bff7739c65d64dbce8674b4f5e1a5edf03f0dcdd917f7ece54dfd38e3552933b",
+  "currency": "USD",
+  "windowDays": 7,
+  "timeoutSeconds": 300,
+  "minClusters": 2,
+  "minimumGain": 0.08,
+  "baseline": "original",
+  "arms": [
+    {
+      "id": "original",
+      "version": "4d60935329041e3d1b4fe23e4176dd769a0bedf3788f0c853b1da9ca5cf149a5",
+      "model": "fixture",
+      "permission": "ea17e25c6c7aa6ef9407f976a670e87e37bc7e2a86b7bd4a3305bb16f1ba6052",
+      "budget": "6928fdbe200b3de54e47692184a9081b0808ac629f32e121665690dd0e0a0a53"
+    },
+    {
+      "id": "changed",
+      "version": "9abf9994927acc503ec87e4433239aee75bb937357616bf8cca0290a1f3aa60a",
+      "model": "fixture",
+      "permission": "ea17e25c6c7aa6ef9407f976a670e87e37bc7e2a86b7bd4a3305bb16f1ba6052",
+      "budget": "6928fdbe200b3de54e47692184a9081b0808ac629f32e121665690dd0e0a0a53"
+    }
+  ],
+  "units": [
+    {
+      "id": "a",
+      "cluster": "site-a",
+      "scenario": "S04",
+      "task": "961fb2ebc28ccff34c72db9e0ae0356acea400eee2486b7b0ca21219a54c41dd",
+      "oracle": "27f95056289a22ff41f4bc7d89272dce6bf0cf9d9ca51e02f7bac6496a071b0e",
+      "difficulty": "medium",
+      "cache": "cold"
+    },
+    {
+      "id": "b",
+      "cluster": "site-b",
+      "scenario": "S04",
+      "task": "8182f5272a1b5b622588f3e4357878620b7626553854b4a8200548a6ed7fb0c0",
+      "oracle": "27f95056289a22ff41f4bc7d89272dce6bf0cf9d9ca51e02f7bac6496a071b0e",
+      "difficulty": "medium",
+      "cache": "warm"
+    }
+  ]
+}

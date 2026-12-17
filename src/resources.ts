@@ -1,147 +1,200 @@
-import { chmod, lstat, mkdir, readdir, realpath } from 'node:fs/promises';
-import { basename, dirname, join, resolve } from 'node:path';
-import { boundedPath, readBounded, writeNew } from './files.js';
-import { CliError } from './output.js';
-import { version } from './version.js';
+import { execFileSync } from 'node:child_process';
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+import { digest, directory, sha } from './skills/storage.js';
 
-const packageRoot = resolve(import.meta.dirname, '..');
-export const exampleCatalog = [
-  {
-    name: 'platform-observation',
-    path: 'examples/platform-observation',
-    description:
-      'Synthetic job-result interpretation, conflicting observations and an unresolved real-target claim',
-    requires: 'Node.js 22.16+',
-  },
-  {
-    name: 'noticeboard',
-    path: 'evals/fixtures/noticeboard',
-    description: 'Unfinished PRD with existing service and viewer; use the hands-on guide',
-    requires: 'Node.js 22.16+',
-  },
-  {
-    name: 'reading-list',
-    path: 'examples/reading-list',
-    description: 'Runnable browser/API/persistence example',
-    requires: 'Node.js 22.16+',
-  },
-  {
-    name: 'node-picker',
-    path: 'examples/node-picker',
-    description: 'Domain and HTTP verification with an unresolved release claim',
-    requires: 'Node.js 22.16+',
-  },
-  {
-    name: 'multi-source',
-    path: 'examples/multi-source',
-    description: 'Sibling-source coordination and input-bound verification',
-    requires: 'Node.js 22.16+',
-  },
-  {
-    name: 'maven-reactor',
-    path: 'examples/maven-reactor',
-    description: 'Multi-module verification and report freshness',
-    requires: 'JDK 17+ and Maven',
-  },
-];
-export function resources() {
-  return {
-    version,
-    skills: {
-      delivery: join(packageRoot, 'skills/clinx-delivery'),
-      knowledge: join(packageRoot, 'skills/clinx-knowledge'),
-    },
-    templates: join(packageRoot, 'templates/workspace'),
-    examples: join(packageRoot, 'examples'),
-    schemas: join(packageRoot, 'schemas'),
-    guides: join(packageRoot, 'docs'),
-    note: 'Installed resources; templates are drafting aids, not verified project facts. Use example list / example copy to try a public synthetic case without a checkout.',
-  };
+export const skillRoot = fileURLToPath(new URL('../skills/', import.meta.url));
+export const skillId = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  .max(64);
+const phrase = z
+  .string()
+  .trim()
+  .min(1)
+  .max(240)
+  .regex(/^[^\x00-\x1f\x7f]+$/);
+const version = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._+-]{0,95}$/);
+const labels = z.array(phrase).max(80);
+export const skillMetadata = z.strictObject({
+  owner: phrase,
+  version,
+  triggers: labels.default([]),
+  excludes: labels.default([]),
+  projects: z.array(skillId).max(80).default([]),
+  permissions: labels.default([]),
+  dependencies: labels.default([]),
+  conflicts: labels.default([]),
+  examples: labels.default([]),
+  expiresAt: z.iso.datetime().optional(),
+  withdrawn: z.boolean().default(false),
+});
+export const sourceKind = z.enum(['offline', 'git', 'team', 'project', 'builtin']);
+export type SkillSource = {
+  source: string;
+  kind: z.infer<typeof sourceKind>;
+  path: string;
+  commit?: string;
+  subdir?: string;
+};
+type Entry = { path: string; hash: string; size: number };
+export type SkillDescriptor = z.infer<typeof skillMetadata> & {
+  source: string;
+  kind: SkillSource['kind'];
+  commit?: string;
+  name: string;
+  description: string;
+  ref: string;
+  digest: string;
+  files: Entry[];
+};
+export type Bundle = { descriptor: SkillDescriptor; bytes: Record<string, string> };
+const maxFile = 1024 * 1024,
+  maxTotal = 4 * maxFile,
+  maxCount = 128;
+export function checkPath(path: string) {
+  const names = path.split('/');
+  if (
+    names.length > 8 ||
+    path.length > 220 ||
+    names.some(
+      (n) =>
+        !/^[\p{L}\p{N}][\p{L}\p{N} _+.-]{0,99}$/u.test(n) ||
+        /[ .]$/.test(n) ||
+        /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(n),
+    )
+  )
+    throw Error('Unsupported skill path');
+  return path;
 }
-export async function copyExample(name: string, destination: string) {
-  const example = exampleCatalog.find((e) => e.name === name);
-  if (!example) throw new CliError('USAGE', 'Unknown example: ' + name, 'Run clinx example list.');
-  if (!destination.trim())
-    throw new CliError(
-      'USAGE',
-      '--to must name a new directory',
-      'Use an absent destination inside an existing parent directory.',
-    );
-  const lexical = resolve(destination);
-  const parent = await realpath(dirname(lexical));
-  const target = join(parent, basename(lexical));
-  const source = await realpath(join(packageRoot, example.path));
-  const files = new Map<string, { bytes: Buffer; executable: boolean }>();
+export function readPlainFile(path: string) {
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const info = fstatSync(fd);
+    if (!info.isFile() || info.nlink !== 1 || info.size > maxFile)
+      throw Error('Expected a bounded, singly owned regular file');
+    return readFileSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+/** An explicit import reads a pinned Git tree. No checkout, hooks, filters or working-tree files. */
+function readGit(source: SkillSource, add: (path: string, data: Buffer) => void) {
+  if (!source.commit || !/^([a-f0-9]{40}|[a-f0-9]{64})$/.test(source.commit))
+    throw Error('Provide the full Git commit');
+  const cwd = directory(source.path);
+  const git = (...args: string[]) =>
+    execFileSync('git', ['--no-replace-objects', '--no-pager', ...args], {
+      cwd,
+      timeout: 5000,
+      maxBuffer: maxFile,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: {
+        PATH: process.env.PATH,
+        GIT_CONFIG_NOSYSTEM: '1',
+        GIT_CONFIG_GLOBAL: process.platform === 'win32' ? 'NUL' : '/dev/null',
+        GIT_NO_LAZY_FETCH: '1',
+        GIT_TERMINAL_PROMPT: '0',
+      },
+    });
+  if (git('cat-file', '-t', source.commit).toString().trim() !== 'commit')
+    throw Error('Expected a commit object');
+  const tree = source.commit + (source.subdir ? ':' + checkPath(source.subdir) : '');
+  const entries = new TextDecoder('utf-8', { fatal: true })
+    .decode(git('ls-tree', '-rzl', tree))
+    .split('\0')
+    .filter(Boolean);
+  if (entries.length > maxCount) throw Error('Too many files');
+  for (const entry of entries) {
+    const match = /^100(?:644|755) blob ([0-9a-f]+) +([0-9]+)\t(.+)$/u.exec(entry);
+    if (!match || Number(match[2]) > maxFile) throw Error('Unsupported Git tree entry');
+    add(checkPath(match[3]!), git('cat-file', 'blob', match[1]!));
+  }
+}
+export function collectSkill(source: SkillSource): Bundle {
+  const origin = skillId.parse(source.source);
+  const kind = sourceKind.parse(source.kind);
+  if ((origin === 'builtin') !== (kind === 'builtin')) throw Error('Reserved skill source');
+  const bytes: Record<string, string> = Object.create(null);
+  const files: Entry[] = [];
+  const seen = new Set<string>();
   let total = 0;
-  let visited = 0;
-  const collect = async (directory: string) => {
-    for (const entry of await readdir(await boundedPath(source, directory), {
-      withFileTypes: true,
-    })) {
-      if (
-        ['.git', '.clinx', '.agents', 'node_modules', 'target', 'coverage', '.DS_Store'].includes(
-          entry.name,
-        ) ||
-        /^\.env(?:\.|$)/.test(entry.name)
-      )
-        continue;
-      const path = directory === '.' ? entry.name : directory + '/' + entry.name;
-      if (
-        /(?:^|\/)clinx\/(?:install-backups|installation\.json|agent-entry\.md|skills)(?:\/|$)/.test(
-          path,
-        )
-      )
-        continue;
-      if (/(?:^|\/)clinx\/tasks\/[^/]+\/(?:checkpoints|revisions)(?:\/|$)/.test(path)) continue;
-      if (++visited > 512) throw new Error('Packaged example exceeds copy entry limit');
-      if (entry.isDirectory()) await collect(path);
-      else if (entry.isFile()) {
-        const file = await boundedPath(source, path);
-        const bytes = await readBounded(file);
-        total += bytes.length;
-        if (files.size >= 512 || total > 32 * 1024 * 1024)
-          throw new Error('Packaged example exceeds copy limits');
-        files.set(path, { bytes, executable: ((await lstat(file)).mode & 0o111) !== 0 });
-      } else throw new Error('Unsupported packaged example entry: ' + path);
-    }
+  const add = (path: string, data: Buffer) => {
+    const key = checkPath(path).normalize('NFKC').toLowerCase();
+    if (seen.has(key)) throw Error('Duplicate skill path');
+    seen.add(key);
+    total += data.length;
+    if (total > maxTotal || data.length > maxFile || files.length >= maxCount)
+      throw Error('Skill exceeds file or byte budget');
+    bytes[path] = data.toString('base64');
+    files.push({ path, hash: sha(data), size: data.length });
   };
-  await collect('.');
-  try {
-    await mkdir(target, { mode: 0o700 });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST')
-      throw new CliError(
-        'DESTINATION_EXISTS',
-        'Example destination already exists: ' + target,
-        'Choose a new directory; clinx never merges an example into existing work.',
-      );
-    throw error;
+  if (kind === 'git') readGit(source, add);
+  else {
+    if (source.commit || source.subdir) throw Error('Git options require a Git source');
+    const root = directory(source.path);
+    let count = 0;
+    const walk = (dir: string) => {
+      for (const name of readdirSync(join(root, dir))) {
+        if (++count > maxCount * 2) throw Error('Too many skill entries');
+        const relative = checkPath(dir ? dir + '/' + name : name);
+        const path = join(root, relative);
+        const stat = lstatSync(path);
+        if (stat.isDirectory()) walk(relative);
+        else if (stat.isFile()) add(relative, readPlainFile(path));
+        else throw Error('Links and special files are not supported');
+      }
+    };
+    walk('');
   }
-  try {
-    for (const [path, { bytes, executable }] of files) {
-      const file = await boundedPath(target, path, true);
-      await mkdir(dirname(file), { recursive: true, mode: 0o700 });
-      await writeNew(await boundedPath(target, path, true), bytes);
-      if (executable) await chmod(await boundedPath(target, path), 0o700);
-    }
-  } catch (error) {
-    throw new CliError(
-      'EXAMPLE_COPY_FAILED',
-      'Example copy did not complete: ' + (error instanceof Error ? error.message : String(error)),
-      'Inspect the partial copy at ' +
-        target +
-        '. It was retained for diagnosis; no example commands ran.',
-    );
-  }
-  return {
+  files.sort((a, b) => (a.path < b.path ? -1 : 1));
+  const hash = digest(files);
+  const decode = (path: string) =>
+    new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(bytes[path] ?? '', 'base64'));
+  const entry = decode('SKILL.md').replaceAll('\r\n', '\n');
+  const header = /^---\n([\s\S]*?)\n---\n([\s\S]+)$/.exec(entry);
+  if (!header || !header[2]?.trim()) throw Error('Missing SKILL.md front matter or body');
+  const field = (name: string) => {
+    const rows = header[1]!.split('\n').filter((line) => line.startsWith(name + ':'));
+    if (rows.length !== 1) throw Error('Expected one ' + name + ' in SKILL.md');
+    const text = rows[0]!.slice(name.length + 1).trim();
+    if (['|', '>', '>-', '|-'].includes(text)) throw Error('Use a single-line front matter value');
+    return text.replace(/^(['"])(.*)\1$/, '$2');
+  };
+  const name = skillId.parse(field('name'));
+  const description = phrase.parse(field('description'));
+  const meta = skillMetadata.parse(
+    Object.hasOwn(bytes, 'clinx.json')
+      ? JSON.parse(decode('clinx.json'))
+      : { owner: origin, version: hash },
+  );
+  if (kind === 'project' && !meta.projects.length)
+    throw Error('A project source must declare applicable projects');
+  const descriptor = {
+    ...meta,
     name,
-    destination: target,
-    files: files.size,
-    requires: example.requires,
-    executed: false,
-    next:
-      name === 'noticeboard'
-        ? 'Read PRD.md and use the hands-on guide with clinx-delivery. This is an unfinished requirement, not an accepted implementation.'
-        : 'Read the copied README before running project commands. No dependencies were installed; examples are synthetic, not production-ready scaffolds.',
+    description,
+    source: origin,
+    kind,
+    ...(source.commit ? { commit: source.commit } : {}),
+    ref: origin + '/' + name + '@' + meta.version,
+    digest: hash,
+    files,
   };
+  return { descriptor, bytes };
+}
+export function bundledSkills() {
+  return ['clinx-delivery', 'clinx-knowledge'].map((name) =>
+    collectSkill({ kind: 'builtin', source: 'builtin', path: join(skillRoot, name) }),
+  );
 }

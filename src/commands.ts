@@ -1,289 +1,268 @@
-type Command = {
-  usage: string;
-  summary: string;
-  options: string[];
-  positionals: number;
-  details: string;
-  examples: string[];
-};
+import { Fault } from './identity.js';
+import { artifactHelp } from './artifact-command.js';
+import { briefHelp } from './brief-command.js';
+import { contextHelp } from './context/commands.js';
+import { deliveryHelp } from './delivery/commands.js';
+import { deviceHelp } from './device/commands.js';
+import { evaluationHelp } from './evaluation/commands.js';
+import { executionHelp } from './execution/commands.js';
+import { operationsHelp } from './operations/commands.js';
+import { outcomesHelp } from './outcomes/commands.js';
+import { qualificationHelp } from './qualification/commands.js';
+import { skillsHelp } from './skills/commands.js';
 
-export const commands: Record<string, Command> = {
-  status: {
-    usage: 'status [ID] [--limit N --after NAME]',
-    summary: 'Summarize local setup and tasks without executing or selecting work',
-    options: ['limit', 'after'],
-    positionals: 2,
-    details:
-      'Works without initialization. No ID: returns up to 50 task summaries (maximum --limit 200); use nextAfter with --after for another page. With an ID: reads only that task and checks continuity; pagination is not used. Does not observe host discovery, remote approvals or acceptance. Exit zero means a snapshot was returned, not that all components are healthy; inspect issues, field diagnostics and per-task issues.',
-    examples: ['clinx status', 'clinx status feature --json'],
-  },
-  'example list': {
-    usage: 'example list',
-    summary: 'List bundled, public practice cases and their prerequisites',
-    options: [],
-    positionals: 2,
-    details:
-      'Read-only. These original synthetic cases illustrate specific boundaries, not a required language, domain or production scaffold.',
-    examples: ['clinx example list'],
-  },
-  'example copy': {
-    usage: 'example copy NAME --to NEW_DIRECTORY',
-    summary: 'Copy a practice case into a new directory without executing it',
-    options: ['to'],
-    positionals: 3,
-    details:
-      '--to is relative to invoking cwd. Its parent must exist; the destination must not exist (including symlinks). Does not merge into a business repository, install dependencies or start services. A failed partial copy is retained for inspection.',
-    examples: [
-      'clinx example copy noticeboard --to ./noticeboard-demo',
-      'clinx example copy reading-list --to ./reading-list-demo',
-    ],
-  },
-  init: {
-    usage: 'init [--agent codex|generic] [--apply]',
-    summary: 'Preview or install the delivery and knowledge Skills and entry',
-    options: ['agent', 'apply'],
-    positionals: 1,
-    details:
-      'Defaults to a read-only preview and the recorded placement (generic for a new installation). --apply installs without replacing conflicting files. Records local file ownership in .clinx/install/state.json; does not generate configuration, project facts or tasks. Existing identical files remain user-owned. Run skill update for an already managed installation.',
-    examples: ['clinx init --agent codex --apply', 'clinx init --root ../delivery --agent generic'],
-  },
-  'skill status': {
-    usage: 'skill status',
-    summary: 'Compare the recorded Skill installation with local and packaged files',
-    options: [],
-    positionals: 2,
-    details:
-      'Read-only. Reports installed/package versions, missing or modified files and available changes. Does not contact a registry, inspect host discovery or prove instruction precedence.',
-    examples: ['clinx skill status', 'clinx skill status --json'],
-  },
-  'skill update': {
-    usage: 'skill update [--apply]',
-    summary: 'Preview or safely update files managed by clinx',
-    options: ['apply'],
-    positionals: 2,
-    details:
-      'Uses assets bundled with this CLI, without downloads. --apply updates only managed files whose current bytes match the recorded baseline or the new package. Conflicts abort the write. User-owned files are preserved. Replaced files and the installation record are backed up under .clinx/install/backups/.',
-    examples: ['clinx skill update', 'clinx skill update --apply'],
-  },
-  'skill remove': {
-    usage: 'skill remove [--apply]',
-    summary: 'Preview or remove unchanged managed Skill files, keeping backups',
-    options: ['apply'],
-    positionals: 2,
-    details:
-      'Modified managed files block removal. Unmanaged files, configuration, tasks, logs and host instructions are never removed. Backups remain under .clinx/install/backups/. Does not uninstall the CLI or remove directories recursively.',
-    examples: ['clinx skill remove', 'clinx skill remove --apply'],
-  },
-  resources: {
-    usage: 'resources',
-    summary: 'Locate the installed Skills, templates, examples, schemas and guides',
-    options: [],
-    positionals: 1,
-    details:
-      'Prints paths in this CLI installation. No checkout, shell wrapper, downloads or writes. Treat templates as drafting aids, not verified project configuration.',
-    examples: ['clinx resources', 'clinx resources --json'],
-  },
-  inspect: {
-    usage: 'inspect',
-    summary: 'Find local command and documentation candidates without executing them',
-    options: [],
-    positionals: 1,
-    details:
-      'Works without initialization or configuration. Reads the selected root or explicitly configured sources. Does not search parent directories, execute scripts, install tools or establish runtime readiness. Review candidate definitions and effects before execution.',
-    examples: ['clinx inspect', 'clinx inspect --root ../service --json'],
-  },
-  'task add': {
-    usage: 'task add --file PATH',
-    summary: 'Validate and save a task agreement without replacing an existing task',
-    options: ['file'],
-    positionals: 2,
-    details:
-      'Requires reviewed clinx.config.json and a complete agreement. For continuity alone, omit defaultClaim, claims and obligations together; add them together when verification is needed. --file is relative to the invoking cwd, not --root; use --file - for piped JSON (8 MiB maximum). The agent prepares the agreement from the PRD and engineering facts; the user need not fill a JSON form. See resources for task schema and templates.',
-    examples: [
-      'clinx task add --file contract.json',
-      'clinx task add --file - --json < contract.json',
-    ],
-  },
-  'task list': {
-    usage: 'task list [--limit N --after NAME]',
-    summary: 'List task agreements, handoffs and record issues',
-    options: ['limit', 'after'],
-    positionals: 2,
-    details:
-      'Works without configuration. Returns {tasks, nextAfter}: compact summaries, not full handoff text. Default limit 50, maximum 200; a 256 KiB content budget can shorten a page. Pass nextAfter as --after to continue in lexical ID order. Concurrent edits are not a snapshot. Use task show or context for a known task. Never selects work or validates current evidence.',
-    examples: ['clinx task list', 'clinx task list --root ../delivery --json'],
-  },
-  'task show': {
-    usage: 'task show ID [--limit N --after NAME]',
-    summary:
-      'Read a task agreement, revisions and latest handoff without validating current inputs',
-    options: ['limit', 'after'],
-    positionals: 3,
-    details:
-      'Works without configuration or available source directories. Returns the current contract, latest checkpoint and one page of revisions in lexical filename order (default 50, maximum 200, 256 KiB revision budget). Use nextAfter with --after for more. Damaged or oversized revisions are reported individually; inspect the named saved file when needed. Does not assess evidence applicability or execute commands.',
-    examples: ['clinx task show feature', 'clinx task show feature --json'],
-  },
-  'task revise': {
-    usage: 'task revise ID --file PATH --reason TEXT',
-    summary: 'Preserve the old agreement and apply an explicit replacement',
-    options: ['file', 'reason'],
-    positionals: 3,
-    details:
-      'Requires a complete replacement contract with the same ID and a nonblank reason. --file accepts an invoking-cwd-relative file or - for piped JSON. Preserves the old contract; does not roll back code or replay commands. Changed bindings require evidence reconciliation.',
-    examples: ['clinx task revise feature --file contract.json --reason "Approved scope change"'],
-  },
-  'task checkpoint': {
-    usage: 'task checkpoint ID --file PATH',
-    summary: 'Save an input-bound handoff note, not proof of completion',
-    options: ['file'],
-    positionals: 3,
-    details:
-      'The note contains focus, state, summary and next; blocked state also needs concrete blockers. --file is relative to invoking cwd, or - for piped JSON. Existing handoffs are preserved. Inspect previousCheckpointIssues if the last record was damaged.',
-    examples: ['clinx task checkpoint feature --file note.json'],
-  },
-  'evidence attach': {
-    usage: 'evidence attach ID --file PATH',
-    summary: 'Archive reviewed local observation artifacts without approving claims',
-    options: ['file'],
-    positionals: 3,
-    details:
-      'Input JSON describes obligations, observer, UTC observation time, target, outcome, summary and artifacts. --file is relative to invoking cwd, or - for piped JSON. Artifact paths are relative to the named source or workspace. Redact secrets first. Limits: 8 regular files, 8 MiB each, 16 MiB total. Does not satisfy external obligations.',
-    examples: ['clinx evidence attach feature --file observation.json'],
-  },
-  'evidence list': {
-    usage: 'evidence list ID [--record UUID]',
-    summary: 'Inspect saved attachment integrity and local binding',
-    options: ['record'],
-    positionals: 3,
-    details:
-      'Saved attachments remain readable without valid configuration, a current task contract or source access; unavailable bindings are unknown. Does not validate remote state or approvals. Listing exit zero does not assert that records are intact or current. Read integrity, localBinding and limitations for each record.',
-    examples: ['clinx evidence list feature --json'],
-  },
-  context: {
-    usage: 'context ID [--focus discover|contract|build|verify|learn]',
-    summary: 'Restore a selected task, handoff, drift and relevant reference index',
-    options: ['focus'],
-    positionals: 2,
-    details:
-      'Requires configuration but preserves readable history when source inputs are unavailable. Includes bounded observation metadata (64 entries, 64 KiB per record, 256 KiB total); artifacts and applicability are not checked. Use evidence list to inspect relevant UUIDs. No automatic task selection, command replay, remote observation or approval. Reconcile relevant changes before reusing earlier results.',
-    examples: ['clinx context feature --focus build', 'clinx context feature --json'],
-  },
-  validate: {
-    usage: 'validate [ID]',
-    summary: 'Check workspace or task structure and references without running commands',
-    options: [],
-    positionals: 2,
-    details:
-      'Requires clinx.config.json. With an ID, validates that task and its selected sources; without one, validates all configured roots. Does not prove semantic completeness, command availability or runtime readiness.',
-    examples: ['clinx validate', 'clinx validate feature --json'],
-  },
-  verify: {
-    usage: 'verify ID [--claim NAME] [--run [--allow-external]]',
-    summary: 'Preview checks, or execute authorized checks and retain a receipt',
-    options: ['claim', 'run', 'allow-external'],
-    positionals: 2,
-    details:
-      'Requires declared defaultClaim, claims and obligations; continuity-only tasks must first be revised to include them. Defaults to a read-only preview, not a passing verdict. --run executes reviewed checks with inherited OS permissions, environment and network. --allow-external also requires --run and real task-specific authority; it is not an approval credential. Exit 0 supported, 1 failed, 2 unresolved, 3 input/operational error. Commands must complete; do not register a permanent server process as a check.',
-    examples: [
-      'clinx verify feature',
-      'clinx verify feature --run --json',
-      'clinx verify feature --claim local --run',
-    ],
-  },
-  reconcile: {
-    usage: 'reconcile ID --receipt PATH [--claim NAME]',
-    summary: 'Interpret a saved receipt against current declared inputs without rerunning',
-    options: ['receipt', 'claim'],
-    positionals: 2,
-    details:
-      'Receipt paths are relative to --root (or absolute inside that root), unlike --file imports. Does not combine receipts, observe remote state or grant approval. Stale or unknown applicability cannot support a current claim.',
-    examples: ['clinx reconcile feature --receipt .clinx/runs/RUN/receipt.json --json'],
-  },
-};
+export const help = `Clinx   ·   Engineering work and delivery
+  clinx help COMMAND                  Read usage without opening a workspace
+  clinx COMMAND --help                Add --json for a JSON string
 
-export const commandGroups = {
-  'Start or troubleshoot': ['status', 'init', 'resources', 'example list', 'example copy'],
-  'Optional delivery records': [
-    'task list',
-    'task show',
-    'task add',
-    'task revise',
-    'task checkpoint',
-    'context',
+Read first, without running project code
+  clinx brief help                   Inspect a local document and select excerpts
+  clinx assess "Goal" [--project ID] [--root DIR ...] [--result explanation|patch|both] [--limit read|tests|patch-text|patch] [--brief SELECTION.json] [--session]
+  clinx rehearse allocation|filters [--path ID]  Compare possible outcomes offline
+  clinx patch help                   Compare a proposed patch with selected local originals
+  clinx context compare --help       Compare an expected file against normal and recovered exports
+  clinx context help                 Static analysis and read-only review
+  clinx skills help                  Select, install or inspect portable skills
+
+Work on a goal
+  clinx project help                 Remember authorized directories on this machine
+  clinx serve --root DIR [--root DIR ...] --connect-site http://127.0.0.1:PORT/
+    --browser PATH --host codex|claude|command --executable PATH [--editor FILE]
+    [--site-config FILE] [--save-profile NEW_FILE]
+    [--check-api PATH [--reference-site http://127.0.0.1:PORT/]]
+  clinx serve [--project ID] [--binding VERSION] [--work ID] [--root DIR ...] [--port N] [--delivery-profile FILE]
+  Private workspace. Connect a trusted site or select a reviewed profile to enable local delivery.
+  Review each run in the browser. Keep the link private.
+  clinx draft "Goal" [--project ID] [--root DIR ...] [--result explanation|patch|both] [--limit read|tests|patch-text|patch] [--brief SELECTION.json] [--rule ID [--path ID] | --rule skip | --choice FILE] [--with-regression PROPOSAL_SHA256 ...]
+  clinx draft --revise ID --brief SELECTION.json --reason TEXT --request ID
+  The optional regression lookup sends the goal text to the selected team.
+  clinx evaluate suggest "Goal" --project ID   Check eligible team suggestions
+  clinx start ID --file GOAL.json --request ID
+  clinx attention [--project ID] [--after CURSOR]
+  clinx list [--filter all|mine|reported|incoming|unassigned|archive] [--after CURSOR]
+  Use reported for active work with unresolved feedback you submitted. Use incoming for work you execute with open feedback.
+  clinx show ID [--feedback ISSUE_ID]          Inspect current work or one historical retest
+  clinx handoff WORK --as builder|reviewer     Read a scoped handoff without sending it
+  clinx handoff WORK --as builder --issue ID  Prepare a repair note for one open report
+  clinx history ID [--after SEQ]
+  clinx receipt REQUEST_ID
+  clinx prepare --from RESULT.json --request ID --reply ANSWER.json
+  clinx prepare --from RESULT.json --request ID --deliver CANDIDATE.json
+  clinx prepare --from RESULT.json --request ID --manual OBSERVATIONS.json
+  clinx prepare --from RESULT.json --request ID --feedback ISSUE.json
+  clinx prepare --from RESULT.json --request ID --close ISSUE_ID --event N --reason TEXT
+  clinx prepare --from RESULT.json --request ID --review OPINIONS.json
+  Offline preview only. Review the output of prepare --json before applying it.
+  clinx apply --file COMMAND.json               Submit a command or reviewed proposal
+  clinx manual --file RECORD.json               Submit a manual record or reviewed proposal
+  clinx capture --file BUILD.json --root DIR [--return-to KEY [--save FILE]]
+  clinx share --file SHARE.json [--approve DIGEST]  Review or share one local delivery
+  clinx artifact help                          Send, revisit, save or withdraw a team delivery file
+  clinx probe --file PLAN.json                  Preview a local consumer test
+  clinx probe --file PLAN.json --approve DIGEST --request ID
+  clinx deliver help                            Preview a bounded local delivery and repair plan
+  clinx execution help                          Review or run an authorized action
+  clinx device help                             Verify an Android test device
+  clinx outcomes help                           Exercise final-state behavior
+  clinx qualify help                            Freeze and verify independent evidence
+  clinx evaluate help                           Compare outcomes across assignments
+
+Operate a team project
+  clinx ops help                            Recovery and data checks
+  clinx team init --project ID --actor ID
+  clinx team member --project ID --actor ID --epoch N --roles ROLE,ROLE [--work ID] [--expires UNIX_MS]
+  clinx team impact --project ID --actor ID [--after CURSOR]
+  Work grants require expiry. Project grants can expire for non-owners.
+  clinx team revoke --project ID --actor ID --epoch N
+  clinx team serve --project ID [--port N] [--artifacts]
+  Members use CLINX_TEAM_ORIGIN, CLINX_TOKEN and --project ID for work commands.
+  Operators use CLINX_DATABASE_URL for team storage and CLINX_TOKEN for role changes.
+  Personal state defaults to ~/.clinx unless CLINX_HOME is set.
+  Use --project ID for workspace operations and --json for structured output.
+  Local HTTP is bound to loopback. Do not forward a personal session to other users.`;
+
+const projectHelp = `Remember a personal project on this machine
+  clinx project bind ID --root DIR [--root DIR ...] [--replace VERSION]
+  clinx project list [--paths]
+  clinx project forget ID --expect VERSION
+Bind reads directory metadata and initializes a personal workspace. No project command runs.
+Use clinx serve --project ID [--work ID] or clinx assess "Goal" --project ID to reopen.
+Use the same --state DIR if set. The generated --binding version prevents opening another link by mistake.
+Review the version in list before replacing or forgetting a link. Work and local notes stay on disk.
+Paths are hidden unless you request --paths. Never share private paths or browser links.
+Use --json for machine-readable output.`;
+const patchHelp = `clinx patch bind --answer ANSWER.json --file LOGICAL_PATH LOCAL_FILE ... --json
+  Check every old line at its stated position. Return a new answer with whole-file SHA-256 fingerprints. Review before sharing.
+clinx patch check --work ID [--project ID] [--file LOGICAL_PATH LOCAL_FILE ...] [--json]
+  Check the current answer twice. Only the normal work reads contact a selected team.
+clinx patch check --from VIEW.json [--file LOGICAL_PATH LOCAL_FILE ...] [--json]
+  Offline snapshot from show --json. Cannot establish freshness or access.
+Repeat --file for each path in the diff. Supply a separate ordinary local file for each path.
+Only a complete check of matching old lines and author fingerprints exits 0.
+No original files are uploaded. Does not apply, run or accept a patch. See docs/work.md.`;
+const groups = new Map([
+  ['patch', patchHelp],
+  ['project', projectHelp],
+  ['artifact', artifactHelp],
+  ['brief', briefHelp],
+  ['context', contextHelp],
+  ['deliver', deliveryHelp],
+  ['device', deviceHelp],
+  ['evaluate', evaluationHelp],
+  ['execution', executionHelp],
+  ['ops', operationsHelp],
+  ['outcomes', outcomesHelp],
+  ['qualify', qualificationHelp],
+  ['skills', skillsHelp],
+]);
+const guidance = new Map([
+  [
+    'assess',
+    `Describe the user-visible goal in quotes. Use --result to request an explanation, a text patch, or both in one reply. Use --limit to narrow a proposal. A limit does not grant authority to run or edit. Use --project for a remembered local project, repeat --root for explicit directories, or omit both to inspect the current directory. Static analysis runs no project commands.
+Example
+  clinx assess "Keep the filter on the next page" --root . --json
+Use --session without --brief for a read-only note to review in the current conversation. No work is saved.
+Review the suggested checks, unresolved questions and likely sources. If a trial is suggested, use clinx rehearse with its topic before choosing a rule. See docs/context.md.`,
   ],
-  'Inspect and verify': [
-    'inspect',
-    'validate',
-    'verify',
-    'reconcile',
-    'evidence attach',
-    'evidence list',
+  [
+    'rehearse',
+    `Compare the same actions under different rules. This reads no project or workspace and records no decision.
+  clinx rehearse allocation --path expiry
+  clinx rehearse filters --path clear --json
+Allocation paths are reverse, expiry and cancel. Filter paths are page and clear.
+Text shows one path. JSON includes every path unless --path selects one. Each option carries proposed checks across all paths. Actual behavior requires separate verification.`,
   ],
-  'Maintain installed Skills': ['skill status', 'skill update', 'skill remove'],
-};
-
-export function commandHelp(key = '') {
-  const command = Object.hasOwn(commands, key) ? commands[key] : undefined;
-  const entries = command
-    ? [[key, command] as const]
-    : Object.entries(commands).filter(([name]) => !key || name.startsWith(`${key} `));
-  if (!entries.length) return null;
-  return {
-    name: 'clinx',
-    topic: key || 'overview',
-    summary: 'AI-native full-stack engineering: optional CLI support for agent-led delivery',
-    commands: Object.fromEntries(entries),
-    common:
-      '--root DIRECTORY (default: invoking cwd, no parent discovery), --json, -h/--help, -v/--version',
-    boundaries:
-      'No model calls, environment setup, automatic deployment, telemetry or publication. No interactive prompts. Preview/structure success is not a verified claim.',
-    exitCodes: {
-      0: 'valid / local mutation / preview / supported claim',
-      1: 'failed claim',
-      2: 'unresolved claim',
-      3: 'input or operational error',
-    },
-  };
+  [
+    'capture',
+    `Supply the build description in schemas/BuildInput.json format. Resolve source files, recipe, artifact and configuration under --root. Build first. This command hashes files and never runs the build.
+  clinx capture --root . --file build.json --json
+  clinx capture --root . --link api=../api --file build.json --json
+For distinct linked projects, repeat --link NAME=DIR up to eleven times. Use @api/file for a linked input and plain relative paths for the main project. Include captured source from each project.
+  clinx capture --root . --file build.json --return-to KEY --save result.json --json
+Use the exact key from a developer handoff. The return file is an offline proposal. Use a new private filename. No work or team is contacted.
+See docs/probes.md for a complete example. The candidate alone does not establish which version is running.`,
+  ],
+  [
+    'probe',
+    `Use schemas/Probe.json. Start the local application separately. Preview the plan first. Check the candidate, targets and browser actions before using the returned digest with a fresh request ID. Approved runs perform real requests and may change local data.
+For a browser plan set CLINX_BROWSER_EXECUTABLE to the trusted browser executable. With expectedRequest, inspect the last interaction, query differences, response, visible result and loaded components in show. Use synthetic data and non-sensitive field names.
+An approved run exits successfully when all its observations pass and apply, and the work is ready for review. See docs/probes.md.`,
+  ],
+  [
+    'attention',
+    'Read your current pending operations, rules, feedback and review assignments. An assignment does not establish readiness. Follow next until null, even after an empty page. Refresh after changes.',
+  ],
+  [
+    'serve',
+    'Use --project to reopen remembered directories. Use --work to open a specific local work item. A bare --root selects a unique complete binding. Only explicit roots can enable a profile. Use an authorized root. Anyone with the private link can use this workspace. Local execution requires an explicit reviewed profile. With --connect-site, choose a trusted local static page, a browser and a host program. With --check-api, opt in to observing a local GET endpoint with X-Build and X-Instance in two separate projects. Select a filter and a button, compare with --reference-site or correct the expected samples, and confirm both paths. To check which record opens, optionally select another local button on each path and verify the changed visible result. That extra click must not make requests. Use only non-sensitive, repeatable synthetic data. Opening the workspace starts neither program. Explicitly inspect the site in the UI to run its scripts in a fresh browser. Check the matched directory and visible controls before connecting. --site-config defaults to package.json. --editor is for command only. --save-profile writes a new file on confirmation. Each edit needs separate approval. See docs/delivery.md.',
+  ],
+  [
+    'draft',
+    `For a named local project use remembered directories or provide --root. Review the proposed goal before opening work. Omit the rule to leave a suggested decision pending. Pending decisions block automated delivery and acceptance.
+  clinx draft "预约时段" --rule hold --path expiry --json
+Use --rule only for a suggested topic. Choose instant, hold or queue for allocation and applied or live for filters. The first path is used unless specified.
+Use --rule skip without --path only if this question does not apply to the goal.
+Alternatively use --choice FILE with a RuleChoice JSON object. For a custom choice supply topic, path, option "custom" and a custom object with when, expect, protectWhen and protectExpect.
+With --revise the JSON output is a proposed revision command. Check the current work, the selected excerpts and any retained old checks before using apply. Requesting a regression lookup sends your goal to the selected team. See docs/work.md.`,
+  ],
+  [
+    'handoff',
+    `Read the current work for the selected project. Use --project ID for a team. The audience changes the instructions, grants no permissions and sends no message. Check the output for private details before sharing.
+Ordinary handoffs omit feedback text. Only --as builder --issue ID includes the selected unresolved report, conditions and reproduction steps when available. Find its ID in clinx show WORK --json. Recheck the latest work before using the note. A different version requires a fresh check. Ask for missing or withheld details before making changes.
+  clinx handoff booking --as builder
+  clinx handoff booking --as builder --issue REPORT_ID --project rooms
+  clinx handoff booking --as reviewer --project rooms --json`,
+  ],
+  [
+    'start',
+    'Use schemas/Goal.json. Choose a new request ID. If the response is lost, query the original ID with clinx receipt.',
+  ],
+  [
+    'apply',
+    'For team delivery, use prepare --deliver with the manifest from capture, inspect it and use apply. The deliver subcommand is for personal execution. Use schemas/Command.json or schemas/PreparedCommand.json. Match the current sequence and retain the request ID for recovery. See docs/work.md.',
+  ],
+  [
+    'manual',
+    'Use a record command (schemas/Command.json) with items, or the reviewed output of prepare --manual. A single Observation belongs in items. Manual checks must refer to the observed candidate and window. See docs/work.md.',
+  ],
+  [
+    'prepare',
+    [
+      'Start with the result of clinx show ID --json. Use --project ID on team work commands.',
+      'This reads local files only. It never refreshes, signs or submits a decision.',
+      'Choose one action. Use --json to save a proposal. Inspect its project, work, version and contents.',
+      'Use --reply for a scoped explanation or a patch for review. Use schemas/Answer.json. Apply saves the text for all work readers, including history. No patch is applied or tested.',
+      'For --deliver use the Candidate from capture. This submits a manifest only when applied. See clinx artifact help to transfer a file separately.',
+      'For --manual supply one Observation or an array. Include the actual time and reference. In loaded use {id, artifact} for each verified component, with the SHA-256 of its consumed bytes. Use [] when no loaded identity is known.',
+      'For --feedback supply a Ticket. For --close explicitly repeat the steps and check the event and observation before confirming.',
+      'For --review supply an array of explicit opinions without cellEvidence. Include combination, check, stance and reason for each.',
+      'After review, use clinx manual --file PROPOSAL.json for observations or clinx apply --file PROPOSAL.json otherwise.',
+      'The workspace checks permissions, version and evidence at submission. See docs/work.md.',
+    ].join('\n'),
+  ],
+  [
+    'show',
+    'Inspect a work item, or add --feedback ISSUE_ID for the exact historical retest. In JSON, ready means mandatory checks passed. Open reports and missing decisions can still prevent acceptance. Check accepted and action. Save a reviewed result with --json before using prepare.',
+  ],
+  [
+    'share',
+    'Use schemas/Share.json. Preview first. Approval sends the selected local delivery to the specified team. See docs/team.md.',
+  ],
+  [
+    'team',
+    'Use CLINX_DATABASE_URL for team storage. Keep CLINX_TOKEN private. Add --artifacts to team serve to allow file transfers. Check current roles and expiry before changes. See docs/team.md.',
+  ],
+]);
+const operand = new Set(['assess', 'draft', 'start', 'show', 'handoff', 'history', 'receipt']);
+const flag = (value?: string) => value === '-h' || value === '--help';
+function topic(name: string) {
+  const group = groups.get(name);
+  if (group) return group;
+  const syntax = help
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.startsWith('clinx ' + name + ' ') || line === 'clinx ' + name);
+  if (!syntax.length || !/^[a-z]+$/.test(name))
+    throw new Fault('INPUT', 'Unknown help topic. See clinx help.');
+  return [
+    ...syntax,
+    guidance.get(name) ?? 'Read the selected workspace. See docs/work.md.',
+    'Use --json for machine-readable output.',
+  ].join('\n');
 }
 
-export function renderHelp(key = ''): string | null {
-  const help = commandHelp(key);
-  if (!help) return null;
-  const entries = Object.values(help.commands);
-  return [
-    `clinx — ${help.summary}`,
-    '',
-    ...(Object.hasOwn(commands, key)
-      ? entries.flatMap((c) => [
-          `Usage: clinx ${c.usage}`,
-          '',
-          c.summary,
-          '',
-          c.details,
-          '',
-          'Examples:',
-          ...c.examples.map((e) => `  ${e}`),
-        ])
-      : [
-          ...(!key
-            ? Object.entries(commandGroups).flatMap(([group, names]) => [
-                `${group}:`,
-                ...names.map(
-                  (name) => `  ${commands[name]!.usage}\n    ${commands[name]!.summary}`,
-                ),
-                '',
-              ])
-            : ['Commands:', ...entries.map((c) => `  ${c.usage}\n    ${c.summary}`)]),
-          '',
-          'Start with your agent: give it the requirement; reuse known project context. The CLI is optional.',
-          'If you need workspace-local Skills: clinx init --agent codex --apply',
-          'Unsure about local setup? clinx status (no initialization required).',
-          'Use clinx COMMAND --help for examples and safety boundaries.',
-        ]),
-    '',
-    help.common,
-    help.boundaries,
-    'Exit codes: 0 valid/preview/supported, 1 failed claim, 2 unresolved claim, 3 error.',
-    '',
-  ].join('\n');
+/** Resolve help before touching state, project files, plans or remote clients. */
+export function commandHelp(argv: string[]): string | undefined {
+  // Normalize one wrapper selector only in this local view. Help must still
+  // match the full remaining syntax. Dispatch keeps its original arguments.
+  const project = argv.indexOf('--project');
+  if (project >= 0 && /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$/.test(argv[project + 1] ?? '')) {
+    const clean = [...argv];
+    clean.splice(project, 2);
+    if (clean.length && !clean.includes('--project')) argv = clean;
+  }
+  const [name, action, option] = argv;
+  if (!name) return help;
+  const leading = name === 'help' || flag(name);
+  if (leading && !action) return help;
+  const explicit = flag(action) || (action === 'help' && !operand.has(name));
+  const nested = flag(option) && (groups.has(name) || name === 'team');
+  if (!leading && !explicit && !nested) {
+    if (argv.some((v) => v === '--help'))
+      throw new Fault('INPUT', 'Use clinx help COMMAND without execution arguments.');
+    return undefined;
+  }
+  if (argv.length > (leading || nested ? 3 : 2))
+    throw new Fault('INPUT', 'Use clinx help COMMAND without execution arguments.');
+  const key = leading ? action! : name;
+  const result = topic(key);
+  const sub = leading ? option : nested ? action : undefined;
+  if (
+    sub &&
+    (!(groups.has(key) || key === 'team') ||
+      !/^[a-z][a-z0-9-]*$/.test(sub) ||
+      !result.split(/[^a-z0-9-]+/).includes(sub))
+  )
+    throw new Fault('INPUT', 'Unknown action. See clinx help ' + key + '.');
+  return result;
 }

@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "manifest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "inspector": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "items": {
+      "minItems": 1,
+      "maxItems": 320,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "combination": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+          },
+          "check": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "verifier",
+              "kernel",
+              "newcomer",
+              "maintainer",
+              "installer",
+              "integration",
+              "engineering",
+              "product",
+              "qa",
+              "administrator",
+              "adopter",
+              "data",
+              "operations",
+              "evaluator",
+              "release"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail",
+              "unknown",
+              "timeout",
+              "skipped",
+              "takeover"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "hardware",
+              "host",
+              "field",
+              "simulation",
+              "self-report"
+            ]
+          },
+          "observedAt": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 8640000000000000
+          },
+          "actual": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "files": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 240,
+              "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:\\/[a-zA-Z0-9][a-zA-Z0-9_.-]*)*$"
+            }
+          }
+        },
+        "required": [
+          "combination",
+          "check",
+          "role",
+          "outcome",
+          "mode",
+          "observedAt",
+          "actual",
+          "files"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "manifest",
+    "inspector",
+    "items"
+  ],
+  "additionalProperties": false
+}

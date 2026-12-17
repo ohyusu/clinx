@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "explanation"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "counterevidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "unknowns": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "recheck": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "kind",
+        "summary",
+        "evidence",
+        "counterevidence",
+        "unknowns",
+        "recheck"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "patch"
+        },
+        "explanation": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "explanation"
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "evidence": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "counterevidence": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "unknowns": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "recheck": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "kind",
+            "summary",
+            "evidence",
+            "counterevidence",
+            "unknowns",
+            "recheck"
+          ],
+          "additionalProperties": false
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "baseline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "diff": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32768
+        },
+        "bases": {
+          "minItems": 1,
+          "maxItems": 32,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "protected": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "unverified": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": [
+        "kind",
+        "summary",
+        "baseline",
+        "diff",
+        "protected",
+        "unverified"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Clinx · 本机复验</title>
+    <link rel="stylesheet" href="/revisit.css" />
+    <script type="module" src="/revisit.js"></script>
+  </head>
+  <body>
+    <header>
+      <span class="brand"><span aria-hidden="true">◩</span> clinx</span>
+      <span>本机复验</span>
+      <span id="expiry"></span>
+    </header>
+    <div id="shell">
+      <div id="status" role="status">正在读取复验条件…</div>
+      <section id="problem" hidden>
+        <p role="alert" id="error" tabindex="-1"></p>
+        <button id="retry">重新读取</button>
+      </section>
+      <main id="main" hidden>
+        <div class="intro">
+          <div>
+            <p class="small" id="identity"></p>
+            <h1 id="title"></h1>
+          </div>
+          <details id="meta">
+            <summary>环境与文件</summary>
+            <dl id="details"></dl>
+          </details>
+        </div>
+        <div class="goal">
+          <section>
+            <h2>要试的操作</h2>
+            <p id="when"></p>
+          </section>
+          <section>
+            <h2>预期结果</h2>
+            <p id="expect"></p>
+          </section>
+        </div>
+        <p id="message" role="status"></p>
+        <p role="status" id="done" tabindex="-1" hidden></p>
+        <details class="panel" id="receipts" hidden>
+          <summary id="receipt-label"></summary>
+          <div id="receipt-list"></div>
+          <p class="small">仅列出本次会话中已确认的记录，不代表整项验收。</p>
+        </details>
+        <div class="workspace" id="workspace">
+          <section class="panel" id="stage" aria-label="本机运行">
+            <div id="launch">
+              <h2>运行前确认文件来源</h2>
+              <p>
+                仅运行你信任的、可独立离线使用且不依赖外部数据的 HTML。点击后将在本机 Chromium
+                中执行文件里的脚本。
+              </p>
+              <p id="restore-note">
+                恢复时会按原顺序操作，停在最后一步之前。请亲自完成最后一步并对照结果。
+              </p>
+              <div class="row">
+                <button id="restore" class="primary">回到上次操作前</button>
+                <button id="start">运行这份文件</button>
+              </div>
+            </div>
+            <div id="frame" hidden>
+              <div class="row">
+                <h2>当前画面</h2>
+                <span id="size" class="small"></span>
+                <button id="refresh">更新画面</button>
+              </div>
+              <div
+                class="screen"
+                tabindex="0"
+                id="screen"
+                role="region"
+                aria-label="本机浏览器截图，可滚动查看"
+              >
+                <img
+                  id="image"
+                  alt="本机浏览器当前截图"
+                  draggable="false"
+                  aria-describedby="hint"
+                />
+              </div>
+              <p role="status" id="point-note"></p>
+              <div class="row image-tools">
+                <p class="small" id="hint">
+                  可直接点画面中的按钮、复选框或其标签。下拉选项请用“可用操作”。
+                </p>
+                <button id="zoom" aria-controls="screen" aria-pressed="false">原始尺寸</button>
+              </div>
+            </div>
+          </section>
+          <div class="rail">
+            <section class="panel" id="actions" hidden>
+              <h2 id="action-title" tabindex="-1">可用操作</h2>
+              <p id="guide" class="small">也可以用键盘和下方按钮操作，最多 8 步。</p>
+              <div id="controls"></div>
+              <p id="next" role="status"></p>
+            </section>
+            <section class="panel" id="decision" aria-label="本次判断" hidden>
+              <div class="row">
+                <button id="report">反馈问题</button>
+                <button id="record">登记观察</button>
+                <button id="close" class="primary">关闭反馈</button>
+              </div>
+              <p class="small">提交前可预览。仅针对本项，不代表整项验收。</p>
+            </section>
+            <section class="panel" id="sequence" aria-label="本次操作" hidden>
+              <div class="row">
+                <details id="progress">
+                  <summary id="count"></summary>
+                  <ol id="steps"></ol>
+                </details>
+                <button id="reset">重新开始</button>
+              </div>
+            </section>
+            <section class="panel" id="original" hidden>
+              <h2>上次反馈</h2>
+              <p id="description"></p>
+              <p class="contrast" id="previous"></p>
+              <details id="history">
+                <summary>查看原步骤</summary>
+                <ol id="original-steps"></ol>
+                <dl id="conditions"></dl>
+              </details>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+    <dialog id="editor" aria-labelledby="editor-title">
+      <form id="entry" autocomplete="off">
+        <div id="dialog-head">
+          <h2 id="editor-title"></h2>
+          <span id="scroll-hint" class="small"></span>
+        </div>
+        <div
+          id="dialog-scroll"
+          tabindex="0"
+          role="region"
+          aria-labelledby="editor-title"
+          aria-describedby="scroll-hint"
+        >
+          <div id="dialog-body">
+            <p class="small">
+              可读取这项工作的成员将看到提交内容，范围可能比原文件更广。截图不会上传。请勿提交敏感信息。
+            </p>
+            <div id="fields"></div>
+            <section id="preview" hidden>
+              <dl id="review"></dl>
+              <details id="proof">
+                <summary>核对版本与文件信息</summary>
+                <dl id="technical"></dl>
+              </details>
+            </section>
+            <p class="small" id="disclosure"></p>
+            <p id="invalid" role="alert"></p>
+          </div>
+        </div>
+        <div id="dialog-actions" class="row">
+          <button type="button" id="cancel">取消</button>
+          <button type="button" id="edit">返回修改</button>
+          <button type="submit" class="primary" id="submit"></button>
+          <button type="button" class="primary" id="confirm"></button>
+        </div>
+      </form>
+    </dialog>
+    <noscript>请在启用 JavaScript 的浏览器中重新打开本机私有链接。</noscript>
+  </body>
+</html>

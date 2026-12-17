@@ -1,0 +1,7 @@
+{
+  "checks": [
+    { "id": "request", "category": "required", "expected": "gold" },
+    { "id": "second-page", "category": "required", "expected": ["review"] },
+    { "id": "other", "category": "protect", "expected": 3 }
+  ]
+}

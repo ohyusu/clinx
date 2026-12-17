@@ -1,0 +1,9 @@
+{
+  "id": "preserve-request",
+  "proposal": "94ce514ce57915664cce38a606a94a70edd3789ba84dd821bb51a8bfe02bfebd",
+  "privacyReviewed": true,
+  "decision": "approve",
+  "regressionProof": "977a0be5b459b8914ab7c286cbb34e0945c0b1e0044ae532daaf1857fb6e8779",
+  "protectionProof": "fb86da91b9e91ddf1bcd6dda4e7764c9ea8cf14bc1cc09eb603bbb1da08c2a87",
+  "unrelatedProof": "8e1f1a0dc7a335f9cd8d474af99d3e4e003f235b3437332ce144999d2ea758e0"
+}

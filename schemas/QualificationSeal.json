@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "clinx.closure.v1"
+        },
+        "manifest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "inventory": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "closedAt": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 8640000000000000
+        }
+      },
+      "required": [
+        "kind",
+        "manifest",
+        "inventory",
+        "closedAt"
+      ],
+      "additionalProperties": false
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{86}==$"
+    }
+  },
+  "required": [
+    "summary",
+    "signature"
+  ],
+  "additionalProperties": false
+}

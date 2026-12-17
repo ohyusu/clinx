@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "component": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "artifact": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "size": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 8388608
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "html",
+        "text",
+        "png",
+        "pdf",
+        "binary"
+      ]
+    },
+    "expiresAt": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 8640000000000000
+    },
+    "recipient": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "project": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "work": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "rev": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "candidate": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "seq": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "publisher": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "available",
+        "expired",
+        "inactive"
+      ]
+    }
+  },
+  "required": [
+    "component",
+    "artifact",
+    "size",
+    "format",
+    "expiresAt",
+    "recipient",
+    "project",
+    "work",
+    "rev",
+    "candidate",
+    "seq",
+    "publisher",
+    "status"
+  ],
+  "additionalProperties": false
+}

@@ -1,110 +1,75 @@
 {
   "name": "clinx",
-  "version": "0.2.0-dev.0",
-  "description": "AI-native full-stack engineering: a methodology, portable skills, and optional CLI for agent-led, verified software delivery.",
+  "version": "1.0.0-dev.0",
+  "private": true,
+  "description": "Portable engineering methods, agent skills and an optional delivery workspace",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yusu1210/clinx.git"
+    "url": "git+https://github.com/ohyusu/clinx.git"
   },
-  "homepage": "https://github.com/yusu1210/clinx#readme",
+  "homepage": "https://github.com/ohyusu/clinx#readme",
   "bugs": {
-    "url": "https://github.com/yusu1210/clinx/issues"
+    "url": "https://github.com/ohyusu/clinx/issues"
   },
-  "keywords": [
-    "ai-native",
-    "software-engineering",
-    "agent-skills",
-    "cli",
-    "verification"
-  ],
-  "private": true,
   "license": "MIT",
+  "author": {
+    "name": "Yusu",
+    "email": "yusu1210@126.com",
+    "url": "https://github.com/ohyusu"
+  },
   "type": "module",
   "engines": {
-    "node": ">=22.16.0"
+    "node": ">=24.20.0"
   },
   "bin": {
     "clinx": "bin/clinx.mjs"
   },
   "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
     "./schemas/*": "./schemas/*"
   },
   "files": [
     "npm-shrinkwrap.json",
     "bin",
-    "dist/cli.js",
-    "dist/commands.js",
-    "dist/output.js",
-    "dist/resources.js",
-    "dist/status.js",
-    "dist/evidence.js",
-    "dist/evidence-store.js",
-    "dist/files.js",
-    "dist/inspect.js",
-    "dist/junit.js",
-    "dist/task.js",
-    "dist/install.js",
-    "dist/runner.js",
-    "dist/schema.js",
-    "dist/verify.js",
-    "dist/version.js",
-    "dist/workspace.js",
-    "dist/cli.js.map",
-    "dist/commands.js.map",
-    "dist/output.js.map",
-    "dist/resources.js.map",
-    "dist/status.js.map",
-    "dist/evidence.js.map",
-    "dist/evidence-store.js.map",
-    "dist/files.js.map",
-    "dist/inspect.js.map",
-    "dist/junit.js.map",
-    "dist/task.js.map",
-    "dist/install.js.map",
-    "dist/runner.js.map",
-    "dist/schema.js.map",
-    "dist/verify.js.map",
-    "dist/version.js.map",
-    "dist/workspace.js.map",
-    "src",
+    "dist",
     "schemas",
-    "templates",
+    "method",
     "skills",
+    "web",
     "docs",
-    "evals",
     "examples",
-    "README.md",
     "README.zh-CN.md",
-    "LICENSE",
-    "SECURITY.md",
-    "SECURITY.zh-CN.md",
-    "CONTRIBUTING.md",
-    "CONTRIBUTING.zh-CN.md",
-    "CHANGELOG.md",
-    "CHANGELOG.zh-CN.md"
+    "evals",
+    "!**/target/**",
+    "!**/node_modules/**"
   ],
   "scripts": {
-    "build": "node scripts/sync-skills.mjs && tsc && node scripts/schemas.mjs",
-    "skills:sync": "node scripts/sync-skills.mjs --write",
+    "skills:sync": "node scripts/skills.mjs sync",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node --test test/*.test.mjs",
-    "test:coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-include='dist/*.js' --test-coverage-include='bin/*.mjs' test/*.test.mjs",
-    "test:maven": "npm run build && node scripts/test-maven.mjs",
-    "test:example:http": "node --test examples/reading-list/test/http.test.mjs",
-    "test:package": "npm run build && node scripts/test-package.mjs",
-    "bundle": "npm run build && node scripts/bundle.mjs",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "check": "npm run format:check && npm run typecheck && npm test && node scripts/check-project.mjs",
-    "prepack": "npm run build"
+    "build": "node scripts/skills.mjs check && node scripts/build.mjs",
+    "test": "node --test --test-concurrency=3 test/*.test.mjs",
+    "test:candidate": "npm run build && node scripts/package-test.mjs --campaign",
+    "test:package": "npm run build && node scripts/package-test.mjs",
+    "test:maven": "npm run build && node scripts/maven-test.mjs",
+    "test:browser": "npm run build && node scripts/browser-test.mjs",
+    "check": "npm run typecheck && npm run build && npm test && node scripts/hygiene.mjs",
+    "test:postgres": "npm run build && node scripts/test-postgres.mjs",
+    "test:ops:postgres": "npm run build && node scripts/ops-postgres.mjs",
+    "test:scale": "npm run build && node scripts/scale.mjs",
+    "test:outcomes": "npm run build && node scripts/outcomes-acceptance.mjs --browser \"$CLINX_BROWSER_EXECUTABLE\""
   },
   "dependencies": {
-    "fast-xml-parser": "5.11.1",
-    "zod": "4.6.2"
+    "pg": "8.23.1",
+    "playwright-core": "1.59.0",
+    "typescript": "5.9.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "22.20.2",
-    "prettier": "3.6.2",
-    "typescript": "5.9.3"
+    "@types/node": "24.10.1",
+    "@types/pg": "8.23.1",
+    "prettier": "3.6.2"
   }
 }

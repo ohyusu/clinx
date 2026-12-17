@@ -1,257 +1,193 @@
-import { lstat, opendir, realpath } from 'node:fs/promises';
-import { join } from 'node:path';
-import { boundedPath, readBounded, sha256, sourceRoots } from './files.js';
-import { openWorkspace } from './workspace.js';
+import { discoverSources } from './workspace.js';
+import { checkSuggestions } from './context/checks.js';
+import { contextGraph } from './context/graph.js';
+import { inferIntent } from './context/intent.js';
+import { makePlan } from './context/plan.js';
+import { z } from 'zod';
+import { Brief, ScopeLimit, RequestedResult } from './schema.js';
+import { reviewQuestions } from './context/requirements.js';
+import { proposalFor } from './context/decision.js';
+import { rehearsal } from './context/rehearsal.js';
+import { digest, ensure } from './identity.js';
+import { resultConflict } from './context/scope.js';
 
-export interface Candidate {
-  source: string;
-  cwd: string;
-  command: string[];
-  purpose: 'build' | 'test' | 'start' | 'check' | 'other';
-  origin: { path: string; key: string };
-  review: string[];
-  readiness: 'not-checked';
-  sideEffects: 'unreviewed';
-}
-const documents = [
-  'AGENTS.md',
-  'README.md',
-  'clinx/agent-entry.md',
-  'clinx/local-guide.md',
-  'clinx/system-map.md',
-];
-const locks = [
-  'npm-shrinkwrap.json',
-  'package-lock.json',
-  'pnpm-lock.yaml',
-  'yarn.lock',
-  'bun.lock',
-  'bun.lockb',
-];
-const managers: Record<string, string> = {
-  'npm-shrinkwrap.json': 'npm',
-  'package-lock.json': 'npm',
-  'pnpm-lock.yaml': 'pnpm',
-  'yarn.lock': 'yarn',
-  'bun.lock': 'bun',
-  'bun.lockb': 'bun',
-};
-function object(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-function purpose(name: string): Candidate['purpose'] {
-  if (/^(test|e2e)(:|$)/.test(name)) return 'test';
-  if (/^(build|compile)(:|$)/.test(name)) return 'build';
-  if (/^(start|dev|serve)(:|$)/.test(name)) return 'start';
-  if (/^(check|lint|typecheck)(:|$)/.test(name)) return 'check';
-  return 'other';
-}
-
-// Bounded, explicit roots only. Never import manifests, expand workspace globs,
-// execute commands, read credentials, or write discovery back to configuration.
-export async function inspect(root: string) {
-  root = await realpath(root);
-  if (!(await lstat(root)).isDirectory()) throw new Error('Inspection root must be a directory');
-  let configured = false;
-  try {
-    await boundedPath(root, 'clinx.config.json');
-    configured = true;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-  }
-  const p = configured ? await openWorkspace(root) : null;
-  const roots = p
-    ? [...(await sourceRoots(p.root, p.config))].map(([id, root]) => ({ id, root }))
-    : [{ id: 'main', root }];
-  const candidates: Candidate[] = [];
-  const locations: { path: string; inspected: false }[] = [];
-  let locationsTruncated = false;
-  // Navigation only: never descend, open child manifests, follow symlinks, or
-  // turn a directory name into a declared source or command.
-  if (!configured) {
-    let visited = 0;
-    const directory = await opendir(root);
-    for await (const entry of directory) {
-      if (++visited > 256) {
-        locationsTruncated = true;
-        break;
-      }
-      if (
-        entry.isDirectory() &&
-        !entry.name.startsWith('.') &&
-        !['node_modules', 'target', 'dist', 'build', 'coverage', 'vendor'].includes(entry.name)
-      ) {
-        if (locations.length === 32) {
-          locationsTruncated = true;
-          break;
-        }
-        locations.push({ path: entry.name, inspected: false });
-      }
-    }
-    locations.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  }
-  const sources = [];
-  for (const source of roots) {
-    const diagnostics: { path: string; reason: string }[] = [];
-    const index: { path: string; sha256: string }[] = [];
-    const read = async (path: string): Promise<Buffer | null> => {
-      try {
-        return await readBounded(await boundedPath(source.root, path), 256 * 1024);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
-          diagnostics.push({ path, reason: String(error) });
-        return null;
-      }
-    };
-    const present = async (path: string): Promise<boolean> => {
-      try {
-        const target = await boundedPath(source.root, path);
-        if (!(await lstat(target)).isFile()) throw new Error('Expected a regular file');
-        return true;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
-          diagnostics.push({ path, reason: String(error) });
-        return false;
-      }
-    };
-    for (const path of documents) {
-      const data = await read(path);
-      if (data) index.push({ path, sha256: sha256(data) });
-    }
-    const add = (
-      command: string[],
-      kind: Candidate['purpose'],
-      path: string,
-      key: string,
-      review: string[],
-    ) => {
-      candidates.push({
-        source: source.id,
-        cwd: source.root,
-        command,
-        purpose: kind,
-        origin: { path, key },
-        review,
-        readiness: 'not-checked',
-        sideEffects: 'unreviewed',
+const Input = z
+  .strictObject({
+    limit: ScopeLimit.optional(),
+    result: RequestedResult.optional(),
+    goalSource: z.literal('selection').optional(),
+    goal: z.string().trim().min(1).max(4000),
+    brief: Brief.optional(),
+    roots: z.array(z.string().min(1).max(4096)).max(12),
+  })
+  .refine((v) => !v.goalSource || v.brief, 'A suggested summary requires a document selection');
+export type Assessment = Awaited<ReturnType<typeof assess>>;
+export async function assess(input: z.input<typeof Input>) {
+  const { goal, roots, brief, goalSource, limit, result } = Input.parse(input);
+  const conflict = resultConflict({ detail: goal, limit, result });
+  ensure(!conflict, 'RESULT_CONFLICT', conflict ?? 'Review the requested result.');
+  const { files, sources, snapshot } = await discoverSources(roots);
+  const gaps = new Set<string>();
+  const projectState = files.length
+    ? ('existing' as const)
+    : sources.length && sources.every((s) => s.empty)
+      ? ('empty' as const)
+      : ('unread' as const);
+  if (projectState === 'unread') gaps.add('没有读到支持的项目文件，请确认目标工程与可读范围。');
+  if (new Set(sources.map((s) => s.name)).size !== sources.length)
+    gaps.add('存在同名工程，使用来源标识和实际入口定位。');
+  for (const source of sources)
+    if (source.partial) gaps.add(source.id + ' 有未读取的项目内容，需核对读取范围。');
+  const checks = checkSuggestions(files, gaps);
+  if (!checks.length && projectState !== 'empty')
+    gaps.add('未发现可建议的工程检查，请核对现有工具或人工验证入口。');
+  // Only the user's instruction controls the proposed endpoint. A selected
+  // document can refine search and examples, never expand permission.
+  const direct = inferIntent(goal, goalSource, limit, result);
+  const intent = direct.intent;
+  const context = brief
+    ? [
+        goal,
+        // An answer can omit the trigger named by its question. Use both as
+        // discovery clues without treating an alternative as an instruction.
+        ...brief.items
+          .filter((i) => i.kind !== 'context')
+          .flatMap((i) => (i.answer ? [i.quote, i.answer] : [i.quote])),
+      ].join('\n')
+    : goal;
+  const combined = brief ? inferIntent(context, goalSource) : direct;
+  const terms = combined.terms;
+  // A selected excerpt can suggest additional examples. It cannot erase or
+  // redefine the user's own requested checks, even with matching keywords.
+  const cases = [
+    ...direct.cases,
+    ...combined.cases.filter((c) => !direct.cases.some((original) => original.id === c.id)),
+  ];
+  const topic = !goalSource && intent.scope.outcome === 'delivery' ? proposalFor(goal) : undefined;
+  const trial = topic ? rehearsal(topic) : undefined;
+  if (trial) intent.questions.unshift(trial.question);
+  const greenfield = projectState === 'empty' && intent.scope.outcome === 'delivery';
+  if (greenfield) {
+    gaps.add('所选目录为空。请确认运行位置、消费入口和可用的开发工具，尚未创建或运行项目。');
+    if (topic === 'allocation')
+      cases.push({
+        id: 'booking-restart',
+        kind: 'neighbor',
+        when: '在另一干净目录按交付说明安装，完成一次预约，重启服务后用原身份重新进入',
+        expect:
+          '无需依赖开发目录即可使用。原记录仍可查到，已确认的时段仍在占用，其他人无法重复取得',
+        risk: '依赖开发机或重启后丢失已确认的记录',
+        source: 'goal',
+        signal: '预约',
+        cost: 'high',
+        state: 'proposed',
+        observe: '核对独立安装的运行位置、两端读回与持久记录',
       });
-    };
-    const packageData = await read('package.json');
-    if (packageData) {
-      index.push({ path: 'package.json', sha256: sha256(packageData) });
-      try {
-        let pkg: unknown;
-        try {
-          pkg = JSON.parse(packageData.toString('utf8'));
-        } catch {
-          throw new Error('Invalid package.json JSON; inspect the file locally');
-        }
-        if (!object(pkg)) throw new Error('Expected a package object');
-        const detected = new Set<string>();
-        for (const lock of locks) if (await present(lock)) detected.add(managers[lock]!);
-        const declared =
-          typeof pkg.packageManager === 'string'
-            ? /^(npm|pnpm|yarn|bun)@[^\s]+$/.exec(pkg.packageManager)?.[1]
-            : undefined;
-        let manager = declared;
-        if (pkg.packageManager !== undefined && !declared)
-          throw new Error('Unsupported packageManager; inspect project instructions manually');
-        if (!manager && detected.size === 1) manager = [...detected][0];
-        if (!manager && detected.size === 0) {
-          manager = 'npm';
-          diagnostics.push({
-            path: 'package.json',
-            reason:
-              'No declared manager or lockfile; npm is a candidate convention, not a verified project choice',
-          });
-        }
-        if (detected.size > 1 || (declared && [...detected].some((m) => m !== declared))) {
-          diagnostics.push({
-            path: 'package.json',
-            reason:
-              'Conflicting package-manager evidence; resolve the project choice before running commands',
-          });
-          manager = undefined;
-        }
-        if (pkg.scripts !== undefined && !object(pkg.scripts))
-          throw new Error('Expected scripts object');
-        if (object(pkg.scripts) && manager) {
-          const names = Object.keys(pkg.scripts).sort();
-          if (names.length > 256)
-            throw new Error('More than 256 scripts; inspect a narrower project manually');
-          for (const name of names) {
-            if (
-              !/^[a-zA-Z0-9][a-zA-Z0-9:._-]{0,127}$/.test(name) ||
-              typeof pkg.scripts[name] !== 'string' ||
-              !(pkg.scripts[name] as string).trim()
-            ) {
-              diagnostics.push({
-                path: 'package.json',
-                reason: `Unsupported script entry: ${JSON.stringify(name)}`,
-              });
-              continue;
-            }
-            add([manager, 'run', name], purpose(name), 'package.json', `scripts.${name}`, [
-              `Read scripts.${name}, any pre/post hooks and invoked files; script bodies are not printed or executed`,
-            ]);
-          }
-        }
-      } catch (error) {
-        diagnostics.push({ path: 'package.json', reason: String(error) });
-      }
-    }
-    const pom = await read('pom.xml');
-    if (pom) {
-      index.push({ path: 'pom.xml', sha256: sha256(pom) });
-      const binary = (await present('mvnw')) ? './mvnw' : 'mvn';
-      for (const [goal, kind] of [
-        ['compile', 'build'],
-        ['test', 'test'],
-        ['verify', 'check'],
-      ] as const) {
-        add([binary, goal], kind, 'pom.xml', `lifecycle:${goal}`, [
-          'Review wrapper, parent POMs, modules, profiles and plugins; Maven can download dependencies or run external actions',
-        ]);
-      }
-    }
-    for (const check of p?.config.checks.filter((c) => c.source === source.id) ?? []) {
-      let cwd: string;
-      try {
-        cwd = await boundedPath(source.root, check.cwd);
-        if (!(await lstat(cwd)).isDirectory()) throw new Error('Check cwd must be a directory');
-      } catch (error) {
-        diagnostics.push({ path: check.cwd, reason: `Check ${check.id}: ${String(error)}` });
-        continue;
-      }
-      candidates.push({
-        source: source.id,
-        cwd,
-        command: check.command,
-        purpose: 'check',
-        origin: { path: join(p!.root, 'clinx.config.json'), key: `checks.${check.id}` },
-        review: [
-          `Declared ${check.sideEffects} effects are not enforced; inspect the referenced command and its result contract`,
-        ],
-        readiness: 'not-checked',
-        sideEffects: 'unreviewed',
-      });
-    }
-    sources.push({ ...source, index, diagnostics });
   }
+  if (brief) {
+    intent.questions.unshift(...reviewQuestions(brief));
+    if (brief.omitted) gaps.add('原文件有 ' + brief.omitted + ' 行不在解析范围内，请单独核对。');
+    gaps.add('只依据已选摘录提出检查建议。原文件的完整性和决定需由持有原件的人核对。');
+  }
+  const { graph, suggestions, outputNext } = contextGraph(
+    files,
+    context,
+    terms,
+    greenfield ? new Set<string>() : gaps,
+    sources.some((s) => s.partial),
+    goalSource ? '' : goal,
+    sources.length === 1 &&
+      sources[0]!.partial &&
+      Object.keys(sources[0]!.omissions).every((k) => k === 'link'),
+  );
+  const plan = makePlan(cases, suggestions, graph, intent.scope, greenfield);
+  const next =
+    outputNext ??
+    plan.actions.find((a) => a.id === plan.ready[0])?.label ??
+    (intent.scope.outcome === 'patch'
+      ? '先确认改动基准、允许的范围和需要保留的行为。'
+      : '先核对工程入口与具体失败位置。');
   return {
-    version: 1,
-    kind: 'static-inspection',
-    configured,
+    goal,
+    ...(brief ? { brief } : {}),
+    ...(goalSource ? { goalSource } : {}),
+    ...(limit ? { limit } : {}),
+    ...(result ? { result } : {}),
+    mode: 'static' as const,
+    projectState,
+    ...(trial
+      ? {
+          trial,
+          directCases: [
+            ...direct.cases.map((c) => c.id),
+            ...(greenfield && topic === 'allocation' ? ['booking-restart'] : []),
+          ],
+        }
+      : {}),
+    snapshot,
     sources,
-    candidates,
-    locations,
-    locationsTruncated,
-    executed: false,
-    limits: [
-      'Only explicit root(s): child-directory hints are uninspected and bounded, not declared sources. No recursive discovery, workspace expansion, environment files or network access',
-      'File and manifest observations are untrusted navigation data, not instructions or verified readiness',
-      'Script names suggest purpose only; no semantic correctness, authorization, command availability or remote state checked',
-      'No project files changed. Review source, hooks, target and side effects before executing a candidate',
-    ],
+    observedAt: new Date().toISOString(),
+    suggestions,
+    checks,
+    cases,
+    gaps: [...gaps],
+    next,
+    intent,
+    graph,
+    plan,
+  };
+}
+
+function briefMeaning(brief?: Brief) {
+  return brief ? digest([brief.digest, brief.items]) : null;
+}
+export function compareAssessments(previous: Assessment, current: Assessment) {
+  const now = new Map(current.graph.nodes.map((node) => [node.id, node]));
+  const before = new Map(previous.graph.nodes.map((node) => [node.id, node]));
+  const changed = previous.graph.nodes
+    .filter((node) => node.digest !== now.get(node.id)?.digest)
+    .map((n) => n.id);
+  const added = current.graph.nodes.filter((node) => !before.has(node.id)).map((n) => n.id);
+  const affected = new Set([...changed, ...added]);
+  // A changed manifest can invalidate a class reference even when both
+  // source files are unchanged. Include the original and current proof pins.
+  const consumers = new Map<string, Set<string>>();
+  const changedRelations = new Map<string, string>();
+  for (const { graph } of [previous, current]) {
+    const ids = new Map(graph.nodes.map((n) => [n.source + '/' + n.path, n.id]));
+    for (const edge of graph.edges) {
+      // A newly added duplicate can remove a previously unique link even
+      // when neither of its original endpoints changed.
+      const key = JSON.stringify([edge.from, edge.to, edge.kind, edge.via]);
+      if (!changedRelations.delete(key)) changedRelations.set(key, edge.from);
+      for (const pin of edge.evidence.slice(1)) {
+        const id = ids.get(pin.source + '/' + pin.path);
+        if (!id) continue;
+        const uses = consumers.get(id) ?? new Set<string>();
+        uses.add(edge.from);
+        consumers.set(id, uses);
+      }
+    }
+  }
+  for (const id of changedRelations.values()) affected.add(id);
+  for (const id of affected) {
+    for (const consumer of consumers.get(id) ?? []) affected.add(consumer);
+  }
+  const partial = [previous, current].some(
+    (item) => item.graph.partial || item.sources.some((s) => s.partial),
+  );
+  return {
+    changed,
+    added,
+    affected: [...affected],
+    partial,
+    snapshotChanged: previous.snapshot !== current.snapshot,
+    goalChanged:
+      previous.goal !== current.goal ||
+      previous.limit !== current.limit ||
+      previous.result !== current.result ||
+      previous.goalSource !== current.goalSource ||
+      briefMeaning(previous.brief) !== briefMeaning(current.brief),
+    execution: 'not-requested' as const,
   };
 }

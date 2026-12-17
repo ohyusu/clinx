@@ -10,8 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-        node: ['22.16.0', '24']
+        os: [ubuntu-latest]
+        node: ['24.20.0', '26']
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -23,8 +23,51 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - run: git diff --exit-code -- npm-shrinkwrap.json
+      - name: Audit resolved dependencies
+        if: matrix.node == '24.20.0'
+        run: npm audit --audit-level=moderate
       - run: npm run check
+      - run: git diff --exit-code -- schemas
       - run: npm run test:package
+  node_macos:
+    name: node (macos-latest, 24.20.0 + 26)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 24.20.0
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.20.0'
+          cache: npm
+      - name: Install dependencies with Node.js 24.20.0
+        run: npm ci
+      - name: Check Node.js 24.20.0
+        run: |
+          node --version
+          git diff --exit-code -- npm-shrinkwrap.json
+          npm run check
+          git diff --exit-code -- schemas
+      - name: Test installed package with Node.js 24.20.0
+        run: npm run test:package
+      - name: Set up Node.js 26
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Install dependencies with Node.js 26
+        run: npm ci
+      - name: Check Node.js 26
+        run: |
+          node --version
+          git diff --exit-code -- npm-shrinkwrap.json
+          npm run check
+          git diff --exit-code -- schemas
+      - name: Test installed package with Node.js 26
+        run: npm run test:package
   maven:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -34,11 +77,27 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '22.16.0'
+          node-version: '24.20.0'
           cache: npm
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: 17
       - run: npm ci
-      - run: npm run test:maven
+      - run: node_modules/.bin/playwright-core install --with-deps chromium
+      - run: |
+          browser=$(node -p "require('playwright-core').chromium.executablePath()")
+          echo "CLINX_BROWSER_EXECUTABLE=$browser" >> "$GITHUB_ENV"
+          echo "CLINX_TEST_OUTCOMES_BROWSER=$browser" >> "$GITHUB_ENV"
+          echo "CLINX_TEST_DELIVERY_BROWSER=$browser" >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: node --test --test-concurrency=1 test/probe-consumption.test.mjs test/delivery.test.mjs test/outcomes.test.mjs
+      - run: node scripts/browser-test.mjs
+      - run: node scripts/maven-test.mjs
+      - run: node scripts/outcomes-acceptance.mjs --browser "$CLINX_BROWSER_EXECUTABLE"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql
+          echo "$(pg_config --bindir)" >> "$GITHUB_PATH"
+      - run: node scripts/test-postgres.mjs
+      - run: node scripts/ops-postgres.mjs

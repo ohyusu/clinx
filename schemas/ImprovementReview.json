@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "proposal": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "approve",
+        "reject"
+      ]
+    },
+    "privacyReviewed": {
+      "type": "boolean",
+      "const": true
+    },
+    "regressionProof": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "protectionProof": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "unrelatedProof": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "id",
+    "proposal",
+    "decision",
+    "privacyReviewed",
+    "regressionProof",
+    "protectionProof",
+    "unrelatedProof"
+  ],
+  "additionalProperties": false
+}

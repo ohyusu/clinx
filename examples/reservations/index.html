@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dayroom · Meeting rooms</title>
+    <link rel="stylesheet" href="/screen.css" />
+    <script type="module" src="/screen.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span class="mark" aria-hidden="true"></span> Dayroom</div>
+      <div class="member"><strong id="member"></strong><span id="balance"></span></div>
+    </header>
+    <main>
+      <section class="summary">
+        <p class="eyebrow">Room calendar</p>
+        <h1>Make time to meet.</h1>
+        <p>
+          Times are in UTC. Each reservation uses one credit. Cancelling returns it after
+          processing.
+        </p>
+      </section>
+      <div class="columns">
+        <section class="panel" aria-labelledby="reserve">
+          <h2 id="reserve">Reserve a room</h2>
+          <form id="form">
+            <fieldset id="controls" disabled>
+              <label>Room<select id="room" required></select></label>
+              <label>Date<input id="day" type="date" required /></label>
+              <div class="times">
+                <label>Start · UTC<input type="time" id="start" required /></label>
+                <label
+                  >Duration<select id="duration">
+                    <option value="30">30 min</option>
+                    <option value="60">1 hour</option>
+                    <option value="90">90 min</option>
+                  </select></label
+                >
+              </div>
+              <button id="submit">Reserve room</button>
+            </fieldset>
+          </form>
+          <div id="message" role="status" aria-live="polite"></div>
+          <button class="outline" id="retry" hidden>Check original request</button>
+          <button class="outline" id="alternative" hidden>Use available time</button>
+        </section>
+        <section class="agenda" aria-labelledby="schedule">
+          <div class="row">
+            <h2 id="schedule">Room schedule</h2>
+            <button class="outline" id="refresh">Refresh</button>
+          </div>
+          <p id="agenda-date"></p>
+          <ul id="list"></ul>
+          <p id="empty" hidden>No bookings for this date.</p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "readAt": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 8640000000000000
+    },
+    "bytes": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 524288
+    },
+    "lines": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 8000
+    },
+    "omitted": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8000
+    },
+    "items": {
+      "minItems": 1,
+      "maxItems": 24,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 8000
+          },
+          "quote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "occurrences": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 8000
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "requirement",
+              "protect",
+              "question",
+              "context"
+            ]
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "line",
+          "quote",
+          "hash",
+          "occurrences",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "digest",
+    "readAt",
+    "bytes",
+    "lines",
+    "omitted",
+    "items"
+  ],
+  "additionalProperties": false
+}

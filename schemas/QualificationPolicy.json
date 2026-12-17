@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "expires": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 8640000000000000
+    },
+    "authors": {
+      "minItems": 1,
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+          },
+          "publicKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]{59}=$"
+          }
+        },
+        "required": [
+          "id",
+          "publicKey"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "coordinator": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+        },
+        "publicKey": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{59}=$"
+        }
+      },
+      "required": [
+        "id",
+        "publicKey"
+      ],
+      "additionalProperties": false
+    },
+    "inspectors": {
+      "minItems": 2,
+      "maxItems": 15,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+          },
+          "publicKey": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]{59}=$"
+          },
+          "roles": {
+            "minItems": 1,
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "verifier",
+                "kernel",
+                "newcomer",
+                "maintainer",
+                "installer",
+                "integration",
+                "engineering",
+                "product",
+                "qa",
+                "administrator",
+                "adopter",
+                "data",
+                "operations",
+                "evaluator",
+                "release"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "publicKey",
+          "roles"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "expires",
+    "authors",
+    "coordinator",
+    "inspectors"
+  ],
+  "additionalProperties": false
+}

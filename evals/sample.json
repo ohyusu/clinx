@@ -1,0 +1,25 @@
+{
+  "copy": {
+    "title": "Save selection",
+    "sibling": "Save view",
+    "rendered": "Save selection"
+  },
+  "booking": {
+    "simultaneousAccepted": 1,
+    "afterRestart": 1,
+    "adjacent": true,
+    "cancelledByOther": false
+  },
+  "filter": {
+    "api": ["review"],
+    "browser": ["review"],
+    "requestedTier": "gold",
+    "total": 2,
+    "unfiltered": 3
+  },
+  "credit": {
+    "afterRedelivery": 1,
+    "afterNextOccurrence": 2,
+    "unrelatedTenant": 0
+  }
+}

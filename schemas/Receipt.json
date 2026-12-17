@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "work": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "actor": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "epoch": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "retest": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "finding": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "event",
+        "finding"
+      ],
+      "additionalProperties": false
+    },
+    "agreement": {
+      "type": "object",
+      "properties": {
+        "rev": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "event": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rule": {
+          "type": "string",
+          "pattern": "^scope-v[1-9][0-9]{0,6}$"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "outcome": {
+                  "type": "string",
+                  "const": "explanation"
+                },
+                "edit": {
+                  "type": "string",
+                  "const": "none"
+                },
+                "run": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "local-tests",
+                    "reproduce"
+                  ]
+                }
+              },
+              "required": [
+                "outcome",
+                "edit",
+                "run"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "outcome": {
+                  "type": "string",
+                  "const": "patch"
+                },
+                "edit": {
+                  "type": "string",
+                  "const": "workspace"
+                },
+                "run": {
+                  "type": "string",
+                  "const": "none"
+                }
+              },
+              "required": [
+                "outcome",
+                "edit",
+                "run"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "outcome": {
+                  "type": "string",
+                  "const": "patch"
+                },
+                "edit": {
+                  "type": "string",
+                  "const": "proposal"
+                },
+                "run": {
+                  "type": "string",
+                  "const": "none"
+                },
+                "explain": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "required": [
+                "outcome",
+                "edit",
+                "run"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "outcome": {
+                  "type": "string",
+                  "const": "delivery"
+                },
+                "edit": {
+                  "type": "string",
+                  "const": "workspace"
+                },
+                "run": {
+                  "type": "string",
+                  "const": "verify"
+                }
+              },
+              "required": [
+                "outcome",
+                "edit",
+                "run"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "seal": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "rev",
+        "event",
+        "rule",
+        "source",
+        "scope",
+        "seal"
+      ],
+      "additionalProperties": false
+    },
+    "seq": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "rev": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "candidate": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "window": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "at": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    }
+  },
+  "required": [
+    "requestId",
+    "work",
+    "actor",
+    "epoch",
+    "seq",
+    "rev",
+    "candidate",
+    "window",
+    "at",
+    "type"
+  ],
+  "additionalProperties": false
+}

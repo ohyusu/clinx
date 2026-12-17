@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "phase": {
+      "type": "string",
+      "enum": [
+        "fixture",
+        "pilot",
+        "field",
+        "holdout"
+      ]
+    },
+    "comparison": {
+      "type": "string",
+      "enum": [
+        "matched",
+        "system",
+        "ablation"
+      ]
+    },
+    "judges": {
+      "minItems": 1,
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+      }
+    },
+    "audience": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "seed": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "windowDays": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365
+    },
+    "timeoutSeconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2592000
+    },
+    "minClusters": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 10000
+    },
+    "minimumGain": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "baseline": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "arms": {
+      "minItems": 2,
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+          },
+          "permission": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "budget": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "model",
+          "permission",
+          "budget"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "units": {
+      "minItems": 1,
+      "maxItems": 2000,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+          },
+          "cluster": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+          },
+          "scenario": {
+            "type": "string",
+            "pattern": "^S(?:0[1-9]|1[0-8])$"
+          },
+          "task": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "oracle": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "cache": {
+            "type": "string",
+            "enum": [
+              "cold",
+              "warm"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "cluster",
+          "scenario",
+          "task",
+          "oracle",
+          "difficulty",
+          "cache"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "phase",
+    "comparison",
+    "audience",
+    "seed",
+    "currency",
+    "windowDays",
+    "timeoutSeconds",
+    "minClusters",
+    "minimumGain",
+    "baseline",
+    "arms",
+    "units"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "components": {
+      "minItems": 1,
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "artifact": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "recipe": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "artifact",
+          "recipe"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "configuration": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "preview": {
+      "type": "string",
+      "maxLength": 1500,
+      "format": "uri"
+    }
+  },
+  "required": [
+    "label",
+    "components",
+    "configuration",
+    "summary"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,17 @@
+{
+  "version": "1.0.0",
+  "owner": "clinx",
+  "triggers": [
+    "diagnosis",
+    "investigate",
+    "knowledge",
+    "explain",
+    "原因",
+    "调查",
+    "知识",
+    "复盘",
+    "定位"
+  ],
+  "excludes": ["implementation only", "仅编码"],
+  "examples": ["Explain why a consumer still loads an old build"]
+}

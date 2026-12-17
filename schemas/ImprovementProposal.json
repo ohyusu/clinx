@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "resource": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "original": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "failure": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "protection": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "irrelevant": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "originCluster": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "originTask": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "expires": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8640000000000000
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "regression": {
+      "type": "object",
+      "properties": {
+        "work": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+        },
+        "issue": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+        },
+        "subject": {
+          "type": "string",
+          "enum": [
+            "web",
+            "api",
+            "runtime",
+            "device",
+            "data",
+            "regression",
+            "experience",
+            "source"
+          ]
+        },
+        "terms": {
+          "minItems": 1,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64
+          }
+        },
+        "exclude": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64
+          }
+        },
+        "when": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "expect": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "work",
+        "issue",
+        "subject",
+        "terms",
+        "exclude",
+        "when",
+        "expect"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "resource",
+    "revision",
+    "original",
+    "failure",
+    "protection",
+    "irrelevant",
+    "originCluster",
+    "originTask",
+    "scope",
+    "expires",
+    "reason"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,6 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>example.routes</groupId><artifactId>routes</artifactId><version>1.0</version></parent>
+  <artifactId>departures</artifactId>
+  <dependencies><dependency><groupId>example.routes</groupId><artifactId>schedule</artifactId><version>1.0</version></dependency></dependencies>
+</project>

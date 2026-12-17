@@ -1,0 +1,7 @@
+{
+  "facts": [
+    { "id": "request", "actual": "gold" },
+    { "id": "second-page", "actual": ["silver"] },
+    { "id": "other", "actual": 3 }
+  ]
+}

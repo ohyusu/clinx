@@ -8,5 +8,4 @@ target/
 .DS_Store
 .env
 .env.*
-clinx/tasks/*/checkpoints/
-clinx/tasks/*/revisions/
+node-compile-cache/

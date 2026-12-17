@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "batch": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "clinx.inspection.v1"
+        },
+        "manifest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "inspector": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+        },
+        "signedAt": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 8640000000000000
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 320,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "combination": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+              },
+              "check": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "verifier",
+                  "kernel",
+                  "newcomer",
+                  "maintainer",
+                  "installer",
+                  "integration",
+                  "engineering",
+                  "product",
+                  "qa",
+                  "administrator",
+                  "adopter",
+                  "data",
+                  "operations",
+                  "evaluator",
+                  "release"
+                ]
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail",
+                  "unknown",
+                  "timeout",
+                  "skipped",
+                  "takeover"
+                ]
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "observed",
+                  "hardware",
+                  "host",
+                  "field",
+                  "simulation",
+                  "self-report"
+                ]
+              },
+              "observedAt": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 8640000000000000
+              },
+              "actual": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "files": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "maxLength": 240,
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*(?:\\/[a-zA-Z0-9][a-zA-Z0-9_.-]*)*$"
+                    },
+                    "digest": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "bytes": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "digest",
+                    "bytes"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "combination",
+              "check",
+              "role",
+              "outcome",
+              "mode",
+              "observedAt",
+              "actual",
+              "files"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "manifest",
+        "inspector",
+        "signedAt",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{86}==$"
+    }
+  },
+  "required": [
+    "batch",
+    "signature"
+  ],
+  "additionalProperties": false
+}

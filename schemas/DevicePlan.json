@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+    },
+    "work": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+    },
+    "rev": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "candidate": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "window": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "expected": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "combination": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+    },
+    "check": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+    },
+    "component": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+    },
+    "serial": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,119}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "hardware",
+        "emulator"
+      ]
+    },
+    "adb": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "app": {
+      "type": "string",
+      "maxLength": 220,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+$"
+    },
+    "testApp": {
+      "type": "string",
+      "maxLength": 220,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+$"
+    },
+    "runner": {
+      "type": "string",
+      "maxLength": 220,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+$"
+    },
+    "testClass": {
+      "type": "string",
+      "maxLength": 220,
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)+$"
+    },
+    "testApk": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "dataset": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+    },
+    "route": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+    },
+    "expectedState": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "enrolled": {
+      "type": "object",
+      "properties": {
+        "identity": {
+          "type": "object",
+          "properties": {
+            "platform": {
+              "type": "string",
+              "const": "android"
+            },
+            "kind": {
+              "type": "string",
+              "const": "hardware"
+            },
+            "serialHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "fingerprintHash": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "expiresAt": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "platform",
+            "kind",
+            "serialHash",
+            "fingerprintHash",
+            "expiresAt"
+          ],
+          "additionalProperties": false
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{86}==$"
+        }
+      },
+      "required": [
+        "identity",
+        "signature"
+      ],
+      "additionalProperties": false
+    },
+    "timeoutMs": {
+      "default": 90000,
+      "type": "integer",
+      "minimum": 5000,
+      "maximum": 300000
+    }
+  },
+  "required": [
+    "id",
+    "work",
+    "rev",
+    "candidate",
+    "window",
+    "expected",
+    "combination",
+    "check",
+    "component",
+    "serial",
+    "kind",
+    "adb",
+    "app",
+    "testApp",
+    "runner",
+    "testClass",
+    "testApk",
+    "dataset",
+    "route",
+    "expectedState"
+  ],
+  "additionalProperties": false
+}

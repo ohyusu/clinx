@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Clinx · 工程交付</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到工作区</a>
+    <header>
+      <a class="brand" href="#home"><span aria-hidden="true">◩</span> clinx</a
+      ><span id="project"></span>
+      <div id="identity"></div>
+    </header>
+    <div id="shell">
+      <nav id="nav" aria-label="工作导航"></nav>
+      <main id="main" tabindex="-1">
+        <section class="card"><h1>正在读取工作区…</h1></section>
+      </main>
+    </div>
+    <div id="message" role="status" aria-live="polite"></div>
+    <dialog id="editor" aria-labelledby="dialog-title"></dialog>
+    <noscript>工作台需要 JavaScript。也可通过 clinx help 使用命令行。</noscript>
+  </body>
+</html>

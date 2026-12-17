@@ -1,0 +1,22 @@
+{
+  "name": "clinx-reservations-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A local two-person room reservation exercise with a durable credit queue",
+  "engines": {
+    "node": ">=24.20.0"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "files": [
+    "server.mjs",
+    "store.mjs",
+    "worker.mjs",
+    "index.html",
+    "screen.css",
+    "screen.mjs",
+    "README.zh-CN.md"
+  ]
+}

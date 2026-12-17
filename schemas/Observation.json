@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "combination": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "check": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+    },
+    "consumer": {
+      "type": "object",
+      "properties": {
+        "selection": {
+          "type": "string",
+          "enum": [
+            "retained",
+            "changed",
+            "unavailable",
+            "unchecked"
+          ]
+        },
+        "requireSelection": {
+          "type": "boolean",
+          "const": true
+        },
+        "request": {
+          "type": "string",
+          "enum": [
+            "matched",
+            "different",
+            "absent",
+            "ambiguous",
+            "unknown"
+          ]
+        },
+        "missing": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:[A-Za-z_][A-Za-z0-9_.-]{0,47}|#[1-9][0-9]{0,2})$"
+          }
+        },
+        "changed": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:[A-Za-z_][A-Za-z0-9_.-]{0,47}|#[1-9][0-9]{0,2})$"
+          }
+        },
+        "extra": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "status": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 599
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "response": {
+          "type": "string",
+          "enum": [
+            "matched",
+            "different",
+            "unknown",
+            "unchecked"
+          ]
+        },
+        "responseIssue": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "invalid-json"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 50
+                },
+                "field": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9_.-]{1,80}$"
+                },
+                "expected": {
+                  "type": "string",
+                  "enum": [
+                    "null",
+                    "boolean",
+                    "number",
+                    "string",
+                    "array",
+                    "object",
+                    "missing"
+                  ]
+                },
+                "received": {
+                  "type": "string",
+                  "enum": [
+                    "null",
+                    "boolean",
+                    "number",
+                    "string",
+                    "array",
+                    "object",
+                    "missing"
+                  ]
+                },
+                "length": {
+                  "type": "string",
+                  "enum": [
+                    "longer",
+                    "shorter"
+                  ]
+                }
+              },
+              "required": [
+                "index",
+                "expected",
+                "received"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "render": {
+          "type": "string",
+          "enum": [
+            "matched",
+            "different",
+            "unknown"
+          ]
+        },
+        "renderIssue": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 50
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "matched",
+            "different",
+            "skipped",
+            "unknown"
+          ]
+        },
+        "direct": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+        }
+      },
+      "required": [
+        "selection",
+        "request",
+        "missing",
+        "changed",
+        "extra",
+        "status",
+        "response",
+        "render"
+      ],
+      "additionalProperties": false
+    },
+    "operator": {
+      "type": "string",
+      "enum": [
+        "human",
+        "assisted",
+        "agent"
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail",
+        "unknown"
+      ]
+    },
+    "actual": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "reference": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "observedAt": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "route": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "loaded": {
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$"
+          },
+          "artifact": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "artifact"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "combination",
+    "check",
+    "outcome",
+    "actual",
+    "reference",
+    "observedAt",
+    "route",
+    "loaded"
+  ],
+  "additionalProperties": false
+}
