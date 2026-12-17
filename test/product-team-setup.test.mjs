@@ -57,7 +57,10 @@ async function cookieFor(href) {
 
 test('teams can be created before a code workspace, retain 0755 metadata parents, and reopen the same identity', async (t) => {
   const { root, runtime } = await fixture(t);
-  await fs.mkdir(join(root, '.clinx'), { mode: 0o755 });
+  const metadata = join(root, '.clinx');
+  await fs.mkdir(metadata);
+  // Set the existing parent's mode independently of the caller's umask.
+  await fs.chmod(metadata, 0o755);
   assert.deepEqual((await listProductTeams(runtime)).connections, []);
   const input = createInput();
   const created = await createProductTeam(runtime, input);
