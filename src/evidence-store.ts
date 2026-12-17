@@ -1,5 +1,5 @@
 import { opendir } from 'node:fs/promises';
-import { boundedPath, readBounded } from './files.js';
+import { boundedPath, readBounded, sha256 } from './files.js';
 import { evidenceSchema, unique, type Evidence, type EvidenceIndex } from './schema.js';
 
 export function evidenceStore(id: string): string {
@@ -24,6 +24,9 @@ export function validateEvidenceRecord(record: Evidence, id: string, name: strin
     ),
     'stored artifact references',
   );
+  for (const artifact of record.artifacts)
+    if (artifact.expectedSha256 && artifact.expectedSha256 !== artifact.sha256)
+      throw new Error('Stored artifact digest differs from the reviewed SHA-256');
   for (const artifact of record.artifacts)
     if (
       artifact.original.source &&
@@ -72,7 +75,12 @@ export async function evidenceIndex(root: string, id: string): Promise<EvidenceI
           throw new Error('Invalid evidence JSON; inspect the saved record locally');
         }
         const record = validateEvidenceRecord(evidenceSchema.parse(value), id, entry.name);
-        index.records.push({ id: record.id, path, observation: record.observation });
+        index.records.push({
+          id: record.id,
+          path,
+          recordSha256: sha256(bytes),
+          observation: record.observation,
+        });
       } catch (error) {
         index.issues.push({ path, error: String(error) });
       }

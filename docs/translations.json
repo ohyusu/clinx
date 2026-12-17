@@ -4,14 +4,14 @@
     {
       "source": "CHANGELOG.md",
       "translation": "CHANGELOG.zh-CN.md",
-      "sourceSha256": "64205e0cd07f01e40b145f5a186ead1bd72cf3053af7d3bdc7b1598b9020876e",
-      "translationSha256": "66ed675c51b68059f0ecf823868563a5453d0a989a9633c9966527e650465a3d"
+      "sourceSha256": "9095cb329fa8f22dbd395cf7183b3cae65cd771302347df57e62abfe4b9e4044",
+      "translationSha256": "f6fc4b25e47843d12fa318caa9c56a6653005f9b4bb85a586fa9d91f45ebbf47"
     },
     {
       "source": "CONTRIBUTING.md",
       "translation": "CONTRIBUTING.zh-CN.md",
-      "sourceSha256": "47bbdc6d21ce1e879b580768e7fb0c500ffdc437a95be8f26c630bb2680cb4a8",
-      "translationSha256": "54e2204c694dd8fab3312d42dda41d9ec119eb6e77375864cb4ff219d4079395"
+      "sourceSha256": "7c1f1c33d54b139d6d341ef2620ef113583d5bbed9df19b19f5fc0a61ad20f5e",
+      "translationSha256": "40fe7bef39cadb1e17621b39dbd22b41eeae62ae6f2fe4441b6486800c396956"
     },
     {
       "source": "docs/en/adoption.md",
@@ -22,20 +22,20 @@
     {
       "source": "docs/en/architecture.md",
       "translation": "docs/zh-CN/architecture.md",
-      "sourceSha256": "30d22b89a7c4be3ef6a22fcb68df3f6105c8745a9c55017b95a9458d0896611a",
-      "translationSha256": "b41d70947004b58b77cb7c4d3c519ad51cfb46443d97bbe899594fcfe35347e1"
+      "sourceSha256": "d3888d0b29800d89c2ed416634e705d1f34710e50641b74fd94062b3be4d13ac",
+      "translationSha256": "a01b1d4e302d29b1bd84bccb18a17e6790501ee7df4e5d4764e4eed958ebca17"
     },
     {
       "source": "docs/en/cli.md",
       "translation": "docs/zh-CN/cli.md",
-      "sourceSha256": "b446dbc75aa290efaeccac46c15cebca080282dbf4aa6352aa456cb6f740bd97",
-      "translationSha256": "1ec25d8444e0987eef180b302ff1eca1a2080f25768f01b728a649d3e716cc82"
+      "sourceSha256": "bb1bb207d623827db37c5495f6989897e07ee2ded88342720f2c3edcf93b241a",
+      "translationSha256": "bac0076f5b154e3cd43b8500e34bfeb38fce1c24c2eaf5b86211848013e8a1d4"
     },
     {
       "source": "docs/en/cold-start.md",
       "translation": "docs/zh-CN/cold-start.md",
-      "sourceSha256": "9eeacb33ded93eb3af09cfba7d86e8a6306b6828e914d7b2d5b206734f1a643f",
-      "translationSha256": "8df2884e92ab6ea14af07c13784d5bdf03a989168f271e1dd16e7b6ad611f1b4"
+      "sourceSha256": "43fd0138f0c0de9201bbde6f043019f2cf65ee827512e6500185447c3947e9ae",
+      "translationSha256": "a231b2b6b1b930d9a40f8e160221b010403aaee97c2dc7d1c967f35319e4316d"
     },
     {
       "source": "docs/en/collaboration.md",
@@ -44,16 +44,34 @@
       "translationSha256": "9411fb66af950b86576073c24df6e8d354ae3827f874c034e666e2cbc0c01dbf"
     },
     {
+      "source": "docs/en/daily-work.md",
+      "translation": "docs/zh-CN/daily-work.md",
+      "sourceSha256": "9001bae377756ee15bf770db6bdb354b1dd18c9108f026d78621e07c46b0dc08",
+      "translationSha256": "3cf3482d9248df8889e64c38252eadfb4fde7f86fdb8b15ebc008d0a8ebacc90"
+    },
+    {
+      "source": "docs/en/delivery-review.md",
+      "translation": "docs/zh-CN/delivery-review.md",
+      "sourceSha256": "b404c0756f3744aab4e663deb5da5476bc32eebc4cf5815672d237886f3c806d",
+      "translationSha256": "c0ff3f56ebb5bf0af9ac97081ee67f69cd702e508b8f63a71a9e879629c9c21b"
+    },
+    {
       "source": "docs/en/evaluation.md",
       "translation": "docs/zh-CN/evaluation.md",
-      "sourceSha256": "39c14db1898b8340ef7ae553370e89c0f67bf64b3d3594c3a9b0068c897402ca",
-      "translationSha256": "25bcb526b108e0d9d375f664fff1f2179f0beff390ae68567d0267b854a9cdd0"
+      "sourceSha256": "fdc3527a32d0caaf4d0dfa4338ebb2062ff3f97b3253c3cde3da78ef0c0f4b44",
+      "translationSha256": "d0950d6e1467b002c6c8b1ddd70334b5db0d73acf4ea75799cd07d2120f05556"
     },
     {
       "source": "docs/en/evidence.md",
       "translation": "docs/zh-CN/evidence.md",
-      "sourceSha256": "21f988d311bc5cd37ffe83e13a261a9720f7c86a5ca17211eaa68549d558a47f",
-      "translationSha256": "73ea48e9645a28dcb16613a36c69c5c958e721736c531ea9bfd5c8408d422877"
+      "sourceSha256": "a64fb8ee5648ac17feff3848a808fcf5a044850cf8c9d8202014a4e64fe84475",
+      "translationSha256": "f4dd27f28c1de53f7b1300a981beac65c4bcf5362dc066ecebaad89a72fe5dd5"
+    },
+    {
+      "source": "docs/en/feedback.md",
+      "translation": "docs/zh-CN/feedback.md",
+      "sourceSha256": "a1f45059426706669929f657cd69891ec237f48be7a367c046656a782be1dba3",
+      "translationSha256": "dcc27e15790b6765ffd239d7f7bc24b2282712734a780610b4a1bf21962e0363"
     },
     {
       "source": "docs/en/hands-on.md",
@@ -64,8 +82,8 @@
     {
       "source": "docs/en/installation.md",
       "translation": "docs/zh-CN/installation.md",
-      "sourceSha256": "bff355a8bb61c982320e2fd541116b54ed9d9400769f13a4d2d098830f6500fc",
-      "translationSha256": "685c5c920e1bb85eb4dc71afa42099ecd16e2931b8b288fecf0cda3bcef34752"
+      "sourceSha256": "47d89874f1c93af0a16a1a123a79bfeb6a760b30cb404687037eda4519bdf47a",
+      "translationSha256": "acecdf3971badece64d9478438e0d3c7371a03a310c630bb456ddc1a98112e45"
     },
     {
       "source": "docs/en/knowledge.md",
@@ -74,10 +92,22 @@
       "translationSha256": "8dd1545e1d893390ae49d989ba80565585e254e875992eeadcb855a49ef0c151"
     },
     {
+      "source": "docs/en/local-review.md",
+      "translation": "docs/zh-CN/local-review.md",
+      "sourceSha256": "71933d88ba5cb615338ab1bce1fd4ad14942c15477130bc88fcba480cbef5c7b",
+      "translationSha256": "7be9c02805a5fafe1962b07ca497fc8a0c25cbac961cd9b1b205d2cfb58ebcba"
+    },
+    {
       "source": "docs/en/method.md",
       "translation": "docs/zh-CN/method.md",
       "sourceSha256": "6b7601b18efa3018a2a86b1856759af46f2d6e745b42cd6c7b64f376fe334187",
       "translationSha256": "b358b375dd590b072add06594bcab2472ecf765716e9498eb07057fa2eca28de"
+    },
+    {
+      "source": "docs/en/metrics.md",
+      "translation": "docs/zh-CN/metrics.md",
+      "sourceSha256": "bda9b54dc0f0307bbd273a0e5090a679ee5dba9c568425cffcb8cfd453d48642",
+      "translationSha256": "a57204a5563478952e1756a7cd2a38504297d7ad0808017acb047306665b9fd6"
     },
     {
       "source": "docs/en/project-context.md",
@@ -88,8 +118,8 @@
     {
       "source": "docs/en/README.md",
       "translation": "docs/zh-CN/README.md",
-      "sourceSha256": "4f0071353155ea8a05bddefde9554f55abb530cd5bd3a36504ba543804deae92",
-      "translationSha256": "ec0e621336ddf091718d8b28b688113a2b4c64011d18f519bb302d4ffed7676d"
+      "sourceSha256": "1b08e5bbc292f1dd7a6ce0afd622ee04055f31e458fad4ed1b0c9afce0d5fd69",
+      "translationSha256": "755e6dd1d0d6b427dbbbdcf4402f7d3f7e2d21d0ef78e7766d2281b16c07bb3f"
     },
     {
       "source": "docs/en/recorded-delivery.md",
@@ -98,10 +128,22 @@
       "translationSha256": "89f3b5e4e93e88ccf5098959c6e0f5452eeb212ee7c9e6d729f835f0787f3fad"
     },
     {
+      "source": "docs/en/team-service.md",
+      "translation": "docs/zh-CN/team-service.md",
+      "sourceSha256": "fb18c96d971768c435f0ff0e71d8aa5f8a81fb91d600fe58efc9d02687c4b078",
+      "translationSha256": "1d0235bfe157cadd0c5d0a942bd453cd0318f232bdbe90b8114790d8c3456ae4"
+    },
+    {
+      "source": "docs/en/team-workflow.md",
+      "translation": "docs/zh-CN/team-workflow.md",
+      "sourceSha256": "0507269e73bf3f7d0471823a257c091a87ed01957e8fada30da601cfaf95ca89",
+      "translationSha256": "7db9978266ed1fcf361fc191b2db970893a06eb08b7852a543f6e9353b9d928e"
+    },
+    {
       "source": "docs/en/validation.md",
       "translation": "docs/zh-CN/validation.md",
-      "sourceSha256": "741dfd28f83e1d5934e220704eaa3adefd9c43faacf8fe976dfac3e91ff7e0a7",
-      "translationSha256": "c98e125332f86c9341a4867af7c5d3ea48e861241eb500f41c3e4e58aa1eaeaf"
+      "sourceSha256": "826b1945cba2c692c945a1056b6939314c4ea0c5be3996657eeee32e84a4a8ba",
+      "translationSha256": "06ffd87924a6ea48ec5bd905596fbcc336a80000c045d2f39baa09ebb725b0ea"
     },
     {
       "source": "docs/en/walkthrough.md",
@@ -110,10 +152,22 @@
       "translationSha256": "6a0181790b4db0f8a0cc367b6e082f676d627649236c492dff667b06cfb5fab8"
     },
     {
+      "source": "docs/en/workspace-reuse.md",
+      "translation": "docs/zh-CN/workspace-reuse.md",
+      "sourceSha256": "360ab8577cd293dd0229ae7b69c16cf473a2d738cfaad91a71193b5f071a86ed",
+      "translationSha256": "14cea33151d42f6c7fb01d46ddf75331f774f3b7f37c9de86e47118c5fba5dbc"
+    },
+    {
       "source": "docs/en/workspace.md",
       "translation": "docs/zh-CN/workspace.md",
       "sourceSha256": "58db3f130a3809b985786e2cceb9d2e902365c7afb49d27286e41cf1e99878f3",
       "translationSha256": "bf070d35d91aed034cbd84da8db01bdef63e4dd21143394b2708e42bef5ae888"
+    },
+    {
+      "source": "examples/candidate-delivery/README.md",
+      "translation": "examples/candidate-delivery/README.zh-CN.md",
+      "sourceSha256": "d49489921a21db02145cd5cc190b009eaf5a73275a3199a1f84bfc0072353f29",
+      "translationSha256": "4220340808a19323dbbf3a8d9e05b193e72dce810203e664dcbb03754bc654ae"
     },
     {
       "source": "examples/maven-reactor/README.md",
@@ -124,8 +178,8 @@
     {
       "source": "examples/multi-source/README.md",
       "translation": "examples/multi-source/README.zh-CN.md",
-      "sourceSha256": "06614a64233d141f01a7c0775f96dd9bb161f0ad0efb061ad19523c030242592",
-      "translationSha256": "8f8e147e5cb5f9fd4153ebf8145c232d5ee75f1cf2a162eed20ee783249e7209"
+      "sourceSha256": "c9d6ffbb7fb3f2a3f45d366dcebc802f8ec3ab02aaef764889319eacffecb5d5",
+      "translationSha256": "dab3529e5abe06966c12198e511c299fce85a4573796332aacaa27563a9b0d6a"
     },
     {
       "source": "examples/node-picker/README.md",
@@ -136,8 +190,8 @@
     {
       "source": "examples/platform-observation/README.md",
       "translation": "examples/platform-observation/README.zh-CN.md",
-      "sourceSha256": "c2245b2663ddee672ff60f038b9638663d4a93d47c86f609347ed033bd389bc4",
-      "translationSha256": "4baad2fcc60a304f3ed74d946ea6cefe7bf3782015460be1f666f95aaff9f5ef"
+      "sourceSha256": "d2b22ca94be213a4e08d0411e02dbec238b0f123743054506bb6185b0d1bb849",
+      "translationSha256": "ac98dae7e9c87e762b797631e83e743a48118d32c96d185f194113ec30c8a6b7"
     },
     {
       "source": "examples/reading-list/README.md",
@@ -148,14 +202,14 @@
     {
       "source": "README.md",
       "translation": "README.zh-CN.md",
-      "sourceSha256": "f42620b913b1ffa7a60feddc1a5f7b501b6037976328c0f5a6d6bfad98798c75",
-      "translationSha256": "6cb3d23fc43f27a6b07bb6ede6c1ce9977ecc9c73d5696bf03a9de482421b629"
+      "sourceSha256": "3eba4c462d152e9f5e70c2ca3374148eb65599f87b64e61c177c1993058b9187",
+      "translationSha256": "139fdce8b423c8749cfe384110a9377c484d78ee2ba98063a714034574e1ccb4"
     },
     {
       "source": "SECURITY.md",
       "translation": "SECURITY.zh-CN.md",
-      "sourceSha256": "0173f88499b0a7047adc39deaff511600cdf823b1993bc7c3480018d2aad4592",
-      "translationSha256": "dde7e5e0e6de3f1d4c0514d05637eb974eef9190d5cd870f5499c9a8220e8cc2"
+      "sourceSha256": "bfb5a86449196ae7a12b5f3c2cf837abf4651ce1954fe837382d152386767f0a",
+      "translationSha256": "44e0c4792ae0cc0165687fb8e879565743166d90cd048c83570092cb0044ab88"
     }
   ]
 }

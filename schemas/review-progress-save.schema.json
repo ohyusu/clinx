@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "expectedSequence": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999999
+    },
+    "expectedPreviousDigest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expectedBindingDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "note": {
+      "type": "object",
+      "properties": {
+        "focus": {
+          "type": "string",
+          "enum": [
+            "discover",
+            "contract",
+            "build",
+            "verify",
+            "learn"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "active",
+            "blocked",
+            "handoff"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384,
+          "pattern": "\\S"
+        },
+        "next": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384,
+          "pattern": "\\S"
+        },
+        "blockers": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16384,
+            "pattern": "\\S"
+          }
+        },
+        "responsibility": {
+          "type": "object",
+          "properties": {
+            "owner": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]*$"
+            },
+            "reviewer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]*$"
+            },
+            "recipient": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]*$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "focus",
+        "state",
+        "summary",
+        "next"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "expectedSequence",
+    "expectedPreviousDigest",
+    "expectedBindingDigest",
+    "note"
+  ],
+  "additionalProperties": false
+}

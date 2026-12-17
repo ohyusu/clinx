@@ -56,7 +56,16 @@ export async function status(root: string, id?: string, page: PageOptions = {}) 
   let nextAfter: string | null = null;
   try {
     if (id !== undefined) tasks = [await taskSummary(root, id)];
-    else ({ tasks, nextAfter } = await listTasks(root, page));
+    else {
+      const listed = await listTasks(root, page);
+      ({ tasks, nextAfter } = listed);
+      for (const issue of listed.issues ?? [])
+        issues.push({
+          component: 'tasks',
+          message: `${issue.path}: ${issue.error}`,
+          hint: 'Inspect retained history before treating the workspace as empty.',
+        });
+    }
   } catch (error) {
     report('tasks', error);
   }

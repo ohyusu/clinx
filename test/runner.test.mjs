@@ -178,3 +178,188 @@ test('empty and whitespace arguments round-trip unchanged; an empty executable d
     assert.equal(cli(dir, 'validate', 'change').status, 3);
   }
 });
+
+for (const from of ['stdout', 'files']) {
+  test(`real failing Node tests preserve ${from} JUnit evidence and counts without overriding exit failure`, async () => {
+    const args = [
+      '--test',
+      '--test-reporter=junit',
+      ...(from === 'files' ? ['--test-reporter-destination=results.xml'] : []),
+      'src/failing.test.cjs',
+    ];
+    const dir = await fixture((c) => {
+      c.checks[0].command = [process.execPath, ...args];
+      c.checks[0].result = {
+        format: 'junit',
+        from,
+        ...(from === 'files' ? { paths: ['results.xml'] } : {}),
+      };
+    });
+    await fs.writeFile(
+      join(dir, 'src/failing.test.cjs'),
+      "const test = require('node:test'); const assert = require('node:assert/strict'); test('retains successful behavior', () => assert.equal(1,1)); test('exposes actual defect', () => assert.equal(1,2));",
+    );
+    const result = cli(dir, 'verify', 'change', '--run');
+    assert.equal(result.status, 1, result.err);
+    const receipt = JSON.parse(await fs.readFile(join(dir, result.out.receipt), 'utf8')),
+      check = receipt.checks[0];
+    assert.equal(check.exitCode, 1);
+    assert.equal(check.observation, 'fail');
+    assert.deepEqual(check.summary, { total: 2, passed: 1, failed: 1, skipped: 0 });
+    assert.match(check.reason, /Command exited 1/);
+    const report = check.artifacts.find((a) =>
+      a.path.endsWith(from === 'files' ? '.xml' : '.stdout'),
+    );
+    assert.ok(report);
+    assert.match(
+      await fs.readFile(join(dir, result.out.receipt, '..', report.path), 'utf8'),
+      /exposes actual defect/,
+    );
+    assert.equal(
+      (await reconcile(await openWorkspace(dir), 'change', result.out.receipt)).decision,
+      'failed',
+    );
+    await fs.writeFile(join(dir, result.out.receipt, '..', report.path), 'changed report');
+    assert.notEqual(
+      (await reconcile(await openWorkspace(dir), 'change', result.out.receipt)).decision,
+      'supported',
+    );
+  });
+}
+
+for (const [name, xml, expected] of [
+  [
+    'all passing',
+    '<testsuite tests="1"><testcase name="one"/></testsuite>',
+    { total: 1, passed: 1, failed: 0, skipped: 0 },
+  ],
+  [
+    'skipped',
+    '<testsuite tests="1"><testcase name="one"><skipped/></testcase></testsuite>',
+    { total: 1, passed: 0, failed: 0, skipped: 1 },
+  ],
+  ['empty', '<testsuite tests="0"/>', { total: 0, passed: 0, failed: 0, skipped: 0 }],
+  ['malformed', '<testsuite>', null],
+]) {
+  test(`nonzero exit remains failed with ${name} fresh report`, async () => {
+    const dir = await fixture((c) => {
+      c.checks[0].command = [
+        process.execPath,
+        '-e',
+        `require('node:fs').writeFileSync('result.xml', ${JSON.stringify(xml)});process.exit(7)`,
+      ];
+      c.checks[0].result = { format: 'junit', from: 'files', paths: ['result.xml'] };
+    });
+    const result = cli(dir, 'verify', 'change', '--run');
+    assert.equal(result.status, 1, result.err);
+    const receipt = JSON.parse(await fs.readFile(join(dir, result.out.receipt), 'utf8')),
+      check = receipt.checks[0];
+    assert.equal(check.observation, 'fail');
+    assert.equal(check.exitCode, 7);
+    assert.deepEqual(check.summary, expected);
+    assert.match(check.reason, /Command exited 7/);
+    assert.equal(check.artifacts.length, 3);
+    assert.equal(await fs.readFile(join(dir, result.out.receipt, '../unit.0.xml'), 'utf8'), xml);
+    if (!expected) assert.match(check.reason, /JUnit evidence unavailable.*Malformed/s);
+    assert.equal(
+      (await reconcile(await openWorkspace(dir), 'change', result.out.receipt)).decision,
+      'failed',
+    );
+  });
+}
+
+test('nonzero exits do not import missing, stale, linked or oversized file evidence', async () => {
+  for (const kind of ['missing', 'stale', 'linked', 'oversized']) {
+    const xml = '<testsuite tests="1"><testcase name="old"/></testsuite>';
+    const script =
+      kind === 'linked'
+        ? "require('node:fs').symlinkSync('outside.xml','result.xml');"
+        : kind === 'oversized'
+          ? "require('node:fs').writeFileSync('result.xml','x'.repeat(8*1024*1024+1));"
+          : '';
+    const dir = await fixture((c) => {
+      c.checks[0].command = [process.execPath, '-e', script + 'process.exit(7)'];
+      c.checks[0].result = { format: 'junit', from: 'files', paths: ['result.xml'] };
+    });
+    if (kind === 'stale') await fs.writeFile(join(dir, 'result.xml'), xml);
+    if (kind === 'linked') await fs.writeFile(join(dir, 'outside.xml'), xml);
+    const result = cli(dir, 'verify', 'change', '--run');
+    assert.equal(result.status, 1, result.err);
+    const check = JSON.parse(await fs.readFile(join(dir, result.out.receipt), 'utf8')).checks[0];
+    assert.equal(check.summary, null);
+    assert.equal(check.observation, 'fail');
+    assert.equal(check.artifacts.length, 2);
+    assert.match(check.reason, /Command exited 7.*JUnit evidence unavailable/s);
+  }
+});
+
+test('failed multi-report run archives later fresh evidence when an earlier report is malformed', async () => {
+  const dir = await fixture((c) => {
+    c.checks[0].command = [
+      process.execPath,
+      '-e',
+      `const fs=require('node:fs');fs.writeFileSync('broken.xml','<testsuite>');fs.writeFileSync('failed.xml','<testsuite tests="1"><testcase name="broken feature"><failure/></testcase></testsuite>');process.exit(1)`,
+    ];
+    c.checks[0].result = { format: 'junit', from: 'files', paths: ['broken.xml', 'failed.xml'] };
+  });
+  const result = cli(dir, 'verify', 'change', '--run');
+  assert.equal(result.status, 1, result.err);
+  const check = JSON.parse(await fs.readFile(join(dir, result.out.receipt), 'utf8')).checks[0];
+  assert.equal(check.summary, null);
+  assert.equal(check.observation, 'fail');
+  assert.match(check.reason, /broken.xml/);
+  assert.equal(check.artifacts.length, 4);
+  assert.match(
+    await fs.readFile(join(dir, result.out.receipt, '../unit.1.xml'), 'utf8'),
+    /broken feature/,
+  );
+});
+
+test('truncated stdout on nonzero exit never yields complete JUnit counts', async () => {
+  const dir = await fixture((c) => {
+    c.checks[0].command = [
+      process.execPath,
+      '-e',
+      "require('node:fs').writeSync(1,Buffer.alloc(2*1024*1024+1,32));process.exit(7)",
+    ];
+  });
+  const result = cli(dir, 'verify', 'change', '--run');
+  assert.equal(result.status, 1, result.err);
+  const check = JSON.parse(await fs.readFile(join(dir, result.out.receipt), 'utf8')).checks[0];
+  assert.equal(check.summary, null);
+  assert.equal(check.outputTruncated, true);
+  assert.equal(check.observation, 'fail');
+  assert.match(check.reason, /Command exited 7.*Output truncated/s);
+});
+
+test('report archive failure retains process failure and later diagnostic artifacts without partial counts', async (t) => {
+  const dir = await fixture((c) => {
+    c.checks[0].command = [
+      process.execPath,
+      '-e',
+      `const fs=require('node:fs');for(const name of ['first','second'])fs.writeFileSync(name+'.xml','<testsuite tests="1"><testcase name="'+name+'"/></testsuite>');process.exit(7)`,
+    ];
+    c.checks[0].result = { format: 'junit', from: 'files', paths: ['first.xml', 'second.xml'] };
+  });
+  const link = fs.link,
+    mock = t.mock.method(fs, 'link', async (...args) => {
+      if (args[1].endsWith('unit.0.xml')) throw new Error('Injected report archive failure');
+      return link(...args);
+    });
+  syncBuiltinESMExports();
+  try {
+    const workspace = await openWorkspace(dir),
+      result = await verify(workspace, 'change');
+    const check = JSON.parse(await fs.readFile(join(dir, result.receipt), 'utf8')).checks[0];
+    assert.equal(check.exitCode, 7);
+    assert.equal(check.observation, 'fail');
+    assert.equal(check.summary, null);
+    assert.match(check.reason, /Command exited 7.*Injected report archive failure/s);
+    assert.ok(check.artifacts.some((a) => a.path === 'unit.1.xml'));
+    assert.ok(!check.artifacts.some((a) => a.path === 'unit.0.xml'));
+    assert.equal((await reconcile(workspace, 'change', result.receipt)).decision, 'failed');
+  } finally {
+    mock.mock.restore();
+    syncBuiltinESMExports();
+  }
+});

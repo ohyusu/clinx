@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "phase": {
+      "type": "string",
+      "enum": [
+        "understand",
+        "operate",
+        "recover",
+        "review"
+      ]
+    },
+    "surface": {
+      "type": "string",
+      "enum": [
+        "workbench",
+        "task",
+        "ai",
+        "verification",
+        "evidence",
+        "feedback",
+        "delivery",
+        "cli",
+        "other"
+      ]
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "view-opened",
+        "detail-opened",
+        "selection-changed",
+        "context-copied",
+        "request-submitted",
+        "response-received",
+        "retry-requested",
+        "draft-restored",
+        "review-submitted"
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "started",
+        "completed",
+        "failed",
+        "cancelled",
+        "unknown"
+      ]
+    },
+    "durationMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400000
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000
+    },
+    "scopeDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "ui",
+        "cli",
+        "derived"
+      ]
+    }
+  },
+  "required": [
+    "phase",
+    "surface",
+    "action",
+    "outcome",
+    "origin"
+  ],
+  "additionalProperties": false
+}

@@ -1,4 +1,5 @@
 import { realpath } from 'node:fs/promises';
+import { contextPolicySource, resolveContextPolicy } from './context-policy.js';
 import {
   boundedPath,
   canonical,
@@ -8,9 +9,13 @@ import {
   readJson,
   sha256,
   sourceRoots,
+  withLock,
+  writeNew,
 } from './files.js';
 import {
   validateConfig,
+  workspaceSetupInputSchema,
+  workspaceSetupSaveSchema,
   type TaskContract,
   type Check,
   type FileRef,
@@ -76,14 +81,83 @@ export function definitionDigest(p: Workspace, task: TaskContract, checks?: Chec
 export async function fingerprintSources(p: Workspace, task: TaskContract) {
   const sources = taskSources(p, task);
   const roots = await sourceRoots(p.root, { ...p.config, sources });
+  const policy = await resolveContextPolicy(p, task);
   const budget = createFingerprintBudget();
   const fingerprints = [];
   // Scan sequentially so a multi-source task cannot multiply open files and memory use.
   for (const s of sources) {
     fingerprints.push({
       id: s.id,
-      ...(await fingerprint(roots.get(s.id)!, s, budget)),
+      ...(await fingerprint(
+        roots.get(s.id)!,
+        contextPolicySource(policy, roots.get(s.id)!, s),
+        budget,
+      )),
     });
   }
   return fingerprints;
+}
+
+// Explicit first-time record setup only. Existing configuration is never replaced.
+export async function workspaceConfiguration(root: string) {
+  root = await realpath(root);
+  try {
+    const original = await readJson(await boundedPath(root, 'clinx.config.json'));
+    return { root, config: validateConfig(original) };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { root, config: null };
+    throw error;
+  }
+}
+async function setupPreview(root: string, value: unknown) {
+  root = await realpath(root);
+  const input = workspaceSetupInputSchema.parse(value);
+  const config = validateConfig({ version: 1, ...input, context: [], checks: [] });
+  const roots = await sourceRoots(root, config),
+    budget = createFingerprintBudget(),
+    sources = [];
+  for (const source of config.sources)
+    sources.push({
+      id: source.id,
+      root: roots.get(source.id)!,
+      ...(await fingerprint(roots.get(source.id)!, source, budget)),
+    });
+  const snapshot = { root, config, sources };
+  return { ...snapshot, digest: sha256(canonical(snapshot)), executed: false as const };
+}
+export async function previewWorkspaceSetup(root: string, value: unknown) {
+  if ((await workspaceConfiguration(root)).config !== null)
+    throw new Error('Workspace configuration already exists; inspect it without replacing it');
+  return setupPreview(root, value);
+}
+export async function createWorkspaceConfiguration(root: string, value: unknown) {
+  const input = workspaceSetupSaveSchema.parse(value);
+  root = await realpath(root);
+  const wanted = validateConfig({ version: 1, ...input.setup, context: [], checks: [] });
+  const existing = async () => {
+    const state = await workspaceConfiguration(root);
+    if (state.config === null) return null;
+    if (canonical(state.config) !== canonical(wanted))
+      throw new Error(
+        'Workspace configuration already exists with different content; it was preserved',
+      );
+    return { path: 'clinx.config.json', alreadyConfigured: true };
+  };
+  const prior = await existing();
+  if (prior) return prior;
+  const before = await setupPreview(root, input.setup);
+  if (before.digest !== input.expectedDigest)
+    throw new Error('Workspace setup inputs changed since inspection; preview again');
+  return withLock(before.root, async () => {
+    const concurrent = await existing();
+    if (concurrent) return concurrent;
+    const current = await setupPreview(before.root, input.setup);
+    if (current.digest !== input.expectedDigest)
+      throw new Error('Workspace setup inputs changed since inspection; preview again');
+    await writeNew(
+      await boundedPath(before.root, 'clinx.config.json', true),
+      JSON.stringify(current.config, null, 2) + '\n',
+    );
+    return { path: 'clinx.config.json', alreadyConfigured: false };
+  });
 }

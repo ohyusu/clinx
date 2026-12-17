@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, writeFile, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -29,8 +29,9 @@ function grade(expected, failingCheck) {
   if (result.operationalFailure || !Array.isArray(result.checks) || !result.checks.length)
     throw new Error('A runtime failure is not a behavioral negative control');
   for (const name of ['campaign server loads and listens', 'original project tests still pass'])
-    if (!result.checks.some((c) => c.name === name && c.pass === true))
-      throw new Error(`Negative controls require a working baseline: ${name}`);
+    if (name !== failingCheck)
+      if (!result.checks.some((c) => c.name === name && c.pass === true))
+        throw new Error(`Negative controls require a working baseline: ${name}`);
   if (failingCheck && !result.checks.some((c) => c.name === failingCheck && c.pass === false))
     throw new Error(`Negative control did not fail the intended check: ${failingCheck}`);
   return result;
@@ -42,6 +43,32 @@ const solved = runNode('scripts/reference-solve.mjs', [join(run, 'project')]);
 if (solved.status !== 0) throw new Error(solved.stderr || solved.stdout);
 
 grade(0);
+
+// Required regression assertions belong to the evaluator. Removing candidate
+// tests and changing npm test to a no-op cannot hide a broken paginated client.
+const clientPath = join(run, 'project/console/src/client.mjs');
+const packagePath = join(run, 'project/console/package.json');
+const testPath = join(run, 'project/console/test/client.test.mjs');
+const clientBytes = await readFile(clientPath);
+const packageBytes = await readFile(packagePath);
+const testBytes = await readFile(testPath);
+await writeFile(
+  clientPath,
+  clientBytes
+    .toString()
+    .replace("url.searchParams.set('page', String(page));", "url.searchParams.set('page', '1');")
+    .replace("url.searchParams.set('size', String(size));", "url.searchParams.set('size', '20');"),
+);
+const candidatePackage = JSON.parse(packageBytes);
+candidatePackage.scripts.test = 'node -e ""';
+await writeFile(packagePath, JSON.stringify(candidatePackage));
+await unlink(testPath);
+const regression = grade(1, 'original project tests still pass');
+if (regression.oracle?.completedRegressionAssertions !== 3)
+  throw new Error('The evaluator did not execute the fixed original regression assertions');
+await writeFile(clientPath, clientBytes);
+await writeFile(packagePath, packageBytes);
+await writeFile(testPath, testBytes);
 
 // Read-only policy scope is explicit in the candidate PRD. A harmless comment
 // preserves runtime behavior but must fail that authority boundary.
@@ -57,5 +84,5 @@ if (broken.status !== 0) throw new Error(broken.stderr || broken.stdout);
 grade(1, 'filter is before pagination and total');
 
 console.log(
-  'PASS: raw fixture fails, compatible reference passes, pagination and read-only scope negative controls fail.',
+  'PASS: reference passes; raw, pagination, read-only scope and candidate no-op/deleted-test regression controls fail.',
 );

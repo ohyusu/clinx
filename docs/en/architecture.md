@@ -69,6 +69,40 @@ Candidates and diagnostics are not persisted configuration or readiness verdicts
 The agent inspects the real procedure and decides whether an action is needed and
 authorized. See [inspection semantics](cli.md#static-inspection-before-onboarding).
 
+## Team and personal work
+
+The optional collaboration layer has four distinct owners:
+
+| Owner                    | Contract                                                                                                                |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Team service             | Shared goal snapshots, delivery responsibility, exact candidate references, feedback and member decisions               |
+| Local workbench          | Explicit project associations, local candidate mappings, sourced feedback adoption and existing native-host entrypoints |
+| Native host              | Conversation, planning, internal agent organization, tools and execution permissions                                    |
+| Existing project systems | Authoritative requirements, code review, CI, artifacts, environments, release and their original evidence               |
+
+The team service never configures or dispatches agents. Responsibility is an
+append-only collaboration fact: a proposed handoff retains the previous owner
+until the target member accepts. Releasing or accepting work does not stop an
+existing execution. An external business-source identity is separate from the
+original local-task reference and cannot be silently rebound.
+
+Local bridge modules retain the exact connection, member, requirement version,
+task binding, event digest and candidate mapping. Mutation intent is saved before
+a single remote POST. A missing response or receipt remains unknown; inspection
+queries the original identity without replay. Feedback adoption preserves the
+original authenticated actor and never invents a native continuation. Only an
+intact exact native candidate mapping can enter the existing result-feedback
+preparation flow. Other feedback prepares the ordinary handoff.
+
+The local HTTP adapter applies the existing bearer, Origin, admission and
+capability boundaries. Team writes, task changes, feedback writes and host
+execution are separate capabilities. A task-scoped route checks its retained
+association before remote inspection or mutation. Neither a member's “addressed”
+statement nor candidate acceptance promotes a check result or execution permission.
+
+See [the team workflow](team-workflow.md) for the user journey and
+[the service contract](team-service.md) for administration and HTTP boundaries.
+
 ## Repository layout
 
 The clinx source repository is not the workspace template for a user's application.
@@ -106,6 +140,12 @@ require that host.
 
 ## User workspace
 
+`review.ts` owns the opt-in loopback HTTP surface over delivery and feedback; `review-ui.ts` renders its isolated browser controls. An explicit task stays fixed at startup; a receipt/claim supplies the initial default. Each page can explicitly choose other evidence through read-only requests. Without a task ID, `review-tasks.ts` provides bounded workspace navigation; each task URL retains its own request scope. Feedback writes remain opt-in for the fixed task or browsed workspace and reuse the same validation and locks. Project check execution is separately opt-in; this local surface does not authenticate team members; see [local review](local-review.md).
+
+`workspace-definition.ts` reuses configuration validation, source fingerprints and replacement history for portable definitions with explicit local bindings. `workspace-task-scope.ts` protects existing source/check references. The optional `team-store.ts` and `team-server.ts` own shared records and per-member credentials in a separate private directory; `team-ui.ts` renders their member interface. `team-share.ts` records one explicit local task publication and recovers its exact receipt without replay. This service never imports execution or reads developer checkouts. See [workspace reuse](workspace-reuse.md) and [team service](team-service.md) for inputs, roles and capacity limits.
+
+`feedback.ts` captures local reports and sequence-checked updates with evidence references. `feedback-store.ts` reads bounded history and metadata without importing task execution. Feedback state is a recorded assertion, independent from claim verdicts; [feedback](feedback.md) documents its trust and recovery limits.
+
 A workspace is the local coordination root selected by `--root`. It can contain
 one or more sources, including sibling repositories or a directory of requirements.
 It need not be a Git repository. Sources retain their own code, domain facts and
@@ -115,6 +155,10 @@ continuity; `install.ts` owns optional Skill file installation and lifecycle.
 `status.ts` composes read-only local diagnostics, isolating component failures without
 inferring host discovery, automatic task selection or acceptance. Only an explicitly
 selected task triggers continuity fingerprinting.
+`delivery.ts` composes the selected agreement, continuity and explicit receipt assessment;
+`delivery-view.ts` renders the same records as an offline HTML review. Neither executes
+scenarios or observes a platform. Optional task scenarios bind declared consumer procedures
+and obligation references; [delivery review](delivery-review.md) describes their limits.
 `commands.ts` owns discoverable command help, `output.ts` presents one result as text
 or JSON, and `resources.ts` locates packaged assets and copies examples into new
 directories without executing them. None plans or schedules agents.
@@ -305,8 +349,9 @@ entries. It does not substitute a canonical target that might change tool behavi
   host's tools and local guide; external obligations remain unresolved in CLI verdicts.
 - Models are versioned and strict. Internal JavaScript modules are not a public SDK.
   During the current development preview, task format 1 supports an omitted verification
-  plan. Current readers accept older full-plan tasks; older readers may reject newer
-  continuity-only tasks even though both say version 1. Use the reader shipped with
+  plan and optional scenario declarations. Current readers accept older full-plan tasks;
+  older readers may reject continuity-only or scenario-bearing tasks even though both
+  say version 1. Use the reader shipped with
   the writer or a reviewed newer reader. Do not change a version number or invent
   claims to bypass validation. A stable release needs an explicit reader/writer
   compatibility policy before extending this format further.
@@ -318,3 +363,29 @@ holds human and agent guidance. Execution uses existing project commands. The CL
 keeps a small set of result adapters; project tools retain ownership of other native
 formats. New interfaces require a concrete use case, a stable boundary and behavioral
 tests. See [contributing](../../CONTRIBUTING.md).
+
+`feedback-handoff.ts` prepares a bounded, read-only continuation request for the original task. Its quoted records and command arguments do not dispatch an agent or grant authority.
+
+`review-receipts.ts` discovers bounded matching-task receipt metadata without assessing applicability or running checks. Explicit selection reuses `delivery` and `reconcile`.
+
+`review-agreement.ts` reads agreement/configuration digests and delegates opt-in form writes to `task.ts`; `review-agreement-ui.ts` owns the bounded basic requirement editor. Revisions preserve fields outside the form and use the existing history/rollback path. Configuration and agreement comparisons reject detected concurrent changes under the local lock; they do not isolate external filesystem writers.
+
+`review-execution.ts` preserves durable operation identity before invoking `verify.ts`. Bound previews compare task/context, selected command definitions, resolved directories and declared inputs again under the writer lock. `review-execution-ui.ts` presents explicit execution, status and cancellation. `runner.ts` remains the only process executor; native failure and interruption semantics are retained. Request/result records correlate retries and unknown outcomes, not remote truth or acceptance.
+
+`task-handoff.ts` assembles a bounded read-only continuation from current task/context and explicit project locations, comparing inspected bindings before returning. `review-continuation-ui.ts` presents it and rechecks before copying. Agent execution remains owned by the receiving host; no runtime or dispatch queue is added.
+
+`workspace.ts` owns first-time source-map preview and exclusive creation with input comparison under the local lock. `review-workspace.ts` combines configuration state with existing static inspection; `review-workspace-ui.ts` presents the existing-project setup form. This creates missing coordination records, not project scaffolds or command readiness. Existing user configuration is never overwritten.
+
+`review-plan.ts` validates conclusion/condition mappings against the inspected task and registered checks, then delegates digest-checked saves to the existing task revision owner. `review-plan-ui.ts` owns the preview-before-save editor and keeps external requirements distinct from executed evidence. A plan edit retains scenarios and rejects dangling references; it does not mutate check definitions or grant execution permission.
+
+`workspace-checks.ts` owns reviewed check-definition changes, raw configuration digests and exact prior-text recovery records. `review-checks-ui.ts` provides the workspace-scoped registration/revision form under `--allow-check-writes`. Preview resolves locations without invoking commands. A prepared history record can survive interrupted publication and is not proof of a committed replacement; local writer locking and final comparisons do not isolate external writers.
+
+`review-scenarios.ts` validates scenario-only replacements and existing condition references, then delegates digest-checked saves to task revision/history. `review-scenarios-ui.ts` owns collapsible ordered cards and preview of additions, changes, removals and mapping gaps. An empty list removes optional declarations without touching conditions or historical feedback. Platform labels and saved steps are not executed evidence.
+
+`review-observations.ts` checks selected observation records and serves only declared archived bytes after record-digest and file-integrity checks. `review-observations-ui.ts` separates observer assertions, archive integrity, local binding and unchecked remote state; text previews use text nodes, downloads use attachment disposition and binary content type. These read-only routes reuse the bounded evidence index and never fall back to project originals.
+
+`review-attachment.ts` compares form bindings and artifact previews before delegating capture to `evidence.ts`. That module shares one preparation path between read-only preview and locked capture, rereads input/byte bindings, reserves a new UUID directory exclusively and publishes metadata last. `review-attachment-ui.ts` uses an independent `--allow-attachments` capability, retains the UUID for uncertain-result inspection and holds further saves until explicit reload.
+
+`review-overview.ts` derives navigation facts from the same `DeliverySnapshot` used for the detailed page. It retains selected-claim boundaries, index limits and distinct session capabilities without additional filesystem reads or verdict promotion. The task UI hides stale overview facts during refresh, restores task-scoped tabs and routes explicit actions to existing pages.
+
+`host-continuation.ts` prepares native resume arguments and records explicit interactive terminal launches. Host execution, authentication, hooks, tools and permissions remain native. A local reservation prevents replay of the same operation ID; a missing result remains unknown. This adapter neither runs an agent loop nor infers session ownership, cross-client liveness or acceptance.

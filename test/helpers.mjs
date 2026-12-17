@@ -1,6 +1,6 @@
 import { mkdtemp, mkdir, writeFile, cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 export const root = fileURLToPath(new URL('../', import.meta.url));
@@ -62,9 +62,13 @@ export function cli(dir, ...args) {
 }
 export async function copyExample(name) {
   const dir = await mkdtemp(join(tmpdir(), `clinx-${name}-`));
-  await cp(join(root, 'examples', name), dir, {
+  const source = join(root, 'examples', name);
+  await cp(source, dir, {
     recursive: true,
-    filter: (p) => !p.split('/').some((n) => n === '.clinx' || n === 'target'),
+    filter: (p) =>
+      !relative(source, p)
+        .split(sep)
+        .some((n) => n === '.clinx' || n === 'target'),
   });
   return dir;
 }

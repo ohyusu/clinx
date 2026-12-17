@@ -22,8 +22,12 @@ npm run bundle
 
 Maven validation requires an existing JDK 17+ and Maven. Package tests use a local
 tarball and temporary installation; the user's global tools are not changed and nothing is published.
-Tests may retain temporary workspaces for diagnosis; remove only exact directories
-you have identified as test-owned.
+The repository test and coverage commands give each run its own temporary directory
+and remove that directory when the test process finishes, including on failure or
+handled interruption. On macOS a short temporary path is used when needed for native
+Unix sockets. Direct test, Maven and package commands may retain diagnostic workspaces;
+remove only exact directories you have identified as test-owned. A forced kill can
+leave temporary data behind.
 
 - Reproduce bugs with a failing behavioral regression where practical, then fix the cause.
   Cover negative and unresolved cases, not only successful scaffolding.
@@ -77,7 +81,7 @@ This catches forgotten review; it cannot establish translation accuracy or revie
 
 ## Issues and contributions
 
-Use [issues](https://github.com/yusu1210/clinx/issues) for non-sensitive reports.
+Use [issues](https://github.com/ohyusu/clinx/issues) for non-sensitive reports.
 Include the version, OS/Node, minimal synthetic input, exact command, expected and
 actual behavior. Review/redact logs first; do not upload an entire private checkout
 or `.clinx` directory. Follow [security reporting](SECURITY.md#reporting) for vulnerabilities.
@@ -89,7 +93,7 @@ repository's MIT license; only contribute material you have the right to share.
 ## Release readiness
 
 Source publication and npm publication are separate decisions. The public repository
-is [yusu1210/clinx](https://github.com/yusu1210/clinx). The npm manifest keeps
+is [ohyusu/clinx](https://github.com/ohyusu/clinx). The npm manifest keeps
 `private: true` until registry publication is explicitly authorized.
 
 Before a release, the owner must:
@@ -122,7 +126,7 @@ CLI tarball, separate delivery and knowledge Skill archives and checksums; it do
 reviewed candidate. Test that exact tarball without repacking:
 
 ```sh
-npm run test:package -- --tarball ./artifacts/clinx-0.2.0-dev.0/clinx-0.2.0-dev.0.tgz
+npm run test:package -- --tarball ./artifacts/clinx-0.6.0/clinx-0.6.0.tgz
 ```
 
 The test prints the candidate path and SHA-256. Match it to `SHA256SUMS`.

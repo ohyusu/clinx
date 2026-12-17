@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "taskDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "resourceDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "resourceKey": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "snapshotDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "occurredAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sourceRecordedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    },
+    "fact": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "resource-decision"
+            },
+            "decision": {
+              "type": "string",
+              "enum": [
+                "adopted",
+                "rejected",
+                "removed"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "decision"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "resource-review"
+            },
+            "reportedUse": {
+              "type": "string",
+              "enum": [
+                "used",
+                "not-used",
+                "unknown"
+              ]
+            },
+            "assessment": {
+              "type": "string",
+              "enum": [
+                "helpful",
+                "needs-improvement",
+                "unknown"
+              ]
+            },
+            "evidenceRetained": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "reportedUse",
+            "assessment",
+            "evidenceRetained"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "native-skill-read"
+            },
+            "completedReadItems": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "coverage": {
+              "type": "string",
+              "enum": [
+                "matching-events-only",
+                "partial"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "completedReadItems",
+            "coverage"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "taskDigest",
+    "resourceDigest",
+    "resourceKey",
+    "revision",
+    "snapshotDigest",
+    "occurredAt",
+    "sourceRecordedAt",
+    "fact"
+  ],
+  "additionalProperties": false
+}

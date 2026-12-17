@@ -134,6 +134,53 @@ export async function fingerprint(
   root: string,
   source: Source,
   taskBudget?: FingerprintBudget,
+  manifest?: Map<string, string>,
+): Promise<{ digest: string; files: number }> {
+  return fingerprintScope(root, source, taskBudget, manifest);
+}
+type PlannedConfigurationFingerprint = {
+  path: string;
+  bytes: Buffer;
+  mode: number;
+  selected: boolean;
+};
+// A static workspace-definition preview only. Normal fingerprint/evidence callers
+// never use planned bytes. The target is fixed by the real workspace root and
+// cannot name an arbitrary missing input or a different checkout's config.
+export async function fingerprintWithPlannedConfiguration(
+  root: string,
+  source: Source,
+  configuration: { workspaceRoot: string; bytes: Uint8Array; mode: number },
+  taskBudget?: FingerprintBudget,
+): Promise<{ digest: string; files: number; plannedConfiguration: boolean }> {
+  root = await realpath(root);
+  const workspaceRoot = await realpath(configuration.workspaceRoot);
+  const path = await boundedPath(workspaceRoot, 'clinx.config.json', true);
+  if (configuration.bytes.byteLength > MAX_FILE_BYTES)
+    throw new Error('Planned configuration exceeds the bounded file limit');
+  if (!Number.isInteger(configuration.mode) || configuration.mode < 0 || configuration.mode > 0o777)
+    throw new Error('Invalid planned configuration mode');
+  const planned: PlannedConfigurationFingerprint = {
+    path,
+    bytes: Buffer.from(configuration.bytes),
+    mode: configuration.mode,
+    selected: false,
+  };
+  const result = await fingerprintScope(
+    root,
+    source,
+    taskBudget,
+    undefined,
+    inside(root, path) ? planned : undefined,
+  );
+  return { ...result, plannedConfiguration: planned.selected };
+}
+async function fingerprintScope(
+  root: string,
+  source: Source,
+  taskBudget?: FingerprintBudget,
+  manifest?: Map<string, string>,
+  planned?: PlannedConfigurationFingerprint,
 ): Promise<{ digest: string; files: number }> {
   root = await realpath(root);
   const entries = new Map<string, string>();
@@ -153,6 +200,30 @@ export async function fingerprint(
     visited.add(file);
     if (taskBudget) taskBudget.entries += 1;
     const rel = relative(root, file).split(sep).join('/');
+    if (planned?.path === file) {
+      // Only the caller's one explicitly planned workspace configuration may be
+      // absent. Existing symlinks, special files and changed modes still fail.
+      try {
+        const actual = await lstat(file);
+        if (actual.isSymbolicLink()) throw new Error('Cannot fingerprint symlink input: ' + rel);
+        if (!actual.isFile())
+          throw new Error('Planned configuration is not a regular file: ' + rel);
+        if ((actual.mode & 0o777) !== planned.mode)
+          throw new Error('Configuration mode changed while preparing its planned inputs');
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+      const size = planned.bytes.length;
+      if (total + size > MAX_SOURCE_BYTES)
+        throw new Error('Input scope too large; declare focused source inputs');
+      if (taskBudget && taskBudget.bytes + size > MAX_TASK_BYTES)
+        throw new Error('Task input scope too large; select fewer or more focused sources');
+      total += size;
+      if (taskBudget) taskBudget.bytes += size;
+      entries.set(rel, String(planned.mode & 0o111) + ':' + sha256(planned.bytes));
+      planned.selected = true;
+      return;
+    }
     const info = await lstat(file, { bigint: true });
     if (info.isSymbolicLink()) throw new Error(`Cannot fingerprint symlink input: ${rel}`);
     if (info.isDirectory()) {
@@ -168,6 +239,21 @@ export async function fingerprint(
         if (taskBudget && taskBudget.entries + pending.length >= MAX_TASK_ENTRIES)
           throw new Error('Task input scope too large; select fewer or more focused sources');
         pending.push(path);
+      }
+      // A real, visited parent may have one not-yet-written config child. Never
+      // invent a missing directory or a same-named file in another checkout.
+      if (
+        planned &&
+        dirname(planned.path) === file &&
+        !excluded.some((p) => inside(p, planned.path)) &&
+        !visited.has(planned.path) &&
+        !pending.includes(planned.path)
+      ) {
+        if (visited.size + pending.length >= MAX_SOURCE_ENTRIES)
+          throw new Error('Input scope too large; declare focused source inputs');
+        if (taskBudget && taskBudget.entries + pending.length >= MAX_TASK_ENTRIES)
+          throw new Error('Task input scope too large; select fewer or more focused sources');
+        pending.push(planned.path);
       }
     } else if (info.isFile()) {
       if (entries.has(rel)) return;
@@ -186,7 +272,7 @@ export async function fingerprint(
     } else throw new Error(`Unsupported input type: ${rel}`);
   };
   for (const input of source.inputs) {
-    const file = await boundedPath(root, input);
+    const file = await boundedPath(root, input, planned?.path === resolve(root, input));
     if (excluded.some((p) => inside(p, file)))
       throw new Error(`Explicit input is excluded: ${source.id}:${input}`);
     await visit(file);
@@ -194,6 +280,10 @@ export async function fingerprint(
   }
   const files = [...entries.keys()].filter((p) => !p.endsWith('/')).length;
   if (files === 0) throw new Error(`${source.id}: input scope contains no files`);
+  if (manifest) {
+    manifest.clear();
+    for (const [path, identity] of entries) manifest.set(path, identity);
+  }
   return {
     digest: sha256(canonical([...entries].sort(([a], [b]) => compareText(a, b)))),
     files,

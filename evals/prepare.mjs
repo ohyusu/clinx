@@ -1,34 +1,25 @@
-import {
-  cp,
-  mkdtemp,
-  mkdir,
-  readFile,
-  readdir,
-  readlink,
-  symlink,
-  writeFile,
-} from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { cp, mkdtemp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { snapshotFiles } from './pair-materials.mjs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
 async function dependencyRoot(name) {
-  let directory = dirname(require.resolve(name));
-  while (true) {
+  // Resolve installed metadata without importing code or requiring an exported
+  // package entry. Some runtime dependencies expose import-only entry points.
+  for (const base of require.resolve.paths(name) ?? []) {
+    const directory = join(base, name);
     try {
       const manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
       if (manifest.name === name) return directory;
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
     }
-    const parent = dirname(directory);
-    if (parent === directory) throw new Error(`Cannot locate runtime dependency: ${name}`);
-    directory = parent;
   }
+  throw new Error(`Cannot locate runtime dependency: ${name}`);
 }
 const requests = {
   greenfield: `Build a small local reading-list web application from scratch. A reader can submit a book title and author and see the saved list; a librarian can mark a recommendation as read. Readers must not be able to perform that librarian action by calling the API directly. Changes must survive a server restart. Include a usable browser interface with validation, empty/error/success feedback. Demo identities are acceptable for this local demonstrator, but distinguish them from production authentication. Use existing Node, no third-party dependencies. Bind only to loopback and use isolated test data. Include and run executable tests against the real HTTP boundary and persistence. Verify actual browser behavior when available. Deliver start/use/stop instructions, actual verification and limitations. No account administration, cloud integration or extra features.`,
@@ -39,16 +30,19 @@ const requests = {
 const scenario = process.argv[2];
 const variant = process.argv[3] ?? 'skill';
 if (
-  ![3, 4].includes(process.argv.length) ||
+  ![3, 4, 5].includes(process.argv.length) ||
   !Object.hasOwn(requests, scenario ?? '') ||
   !['baseline', 'skill', 'skill-cli'].includes(variant)
 ) {
   process.stderr.write(
-    'Usage: node evals/prepare.mjs greenfield|brownfield|cold-start|bulk-reset [baseline|skill|skill-cli]\n',
+    'Usage: node evals/prepare.mjs greenfield|brownfield|cold-start|bulk-reset [baseline|skill|skill-cli] [NEW_OUTPUT]\n',
   );
   process.exitCode = 3;
 } else {
-  const output = await mkdtemp(join(tmpdir(), `clinx-eval-${scenario}-`));
+  const output = process.argv[4]
+    ? resolve(process.argv[4])
+    : await mkdtemp(join(tmpdir(), `clinx-eval-${scenario}-`));
+  if (process.argv[4]) await mkdir(output, { mode: 0o700 });
   const workspace = join(output, 'project');
   const skill = variant === 'baseline' ? null : join(output, 'clinx-delivery');
   await mkdir(workspace);
@@ -92,26 +86,15 @@ if (
     }
     cli = join(bundle, 'bin/clinx.mjs');
   }
-  const method = skill ? 'Read the provided clinx-delivery/SKILL.md and relevant references. ' : '';
-  const cliInstruction = cli
-    ? `You may use the reviewed CLI through node ${JSON.stringify(cli)} to retain task/evidence records when useful. Treat the tools directory and its shared dependencies as read-only. `
+  const method = skill
+    ? 'From the prepared project root, read ../clinx-delivery/SKILL.md and relevant references. '
     : '';
-  const request = `${requests[scenario]}\n\nWork only in the provided project. ${method}${cliInstruction}Use existing tools and reviewed project-local build/test procedures; do not install global tools, contact external services, use private data, push or deploy. Stop processes you own when finished.\n`;
+  const cliInstruction = cli
+    ? 'From the prepared project root, you may use the reviewed CLI through node ../tools/clinx/bin/clinx.mjs to retain task/evidence records when useful. Treat the tools directory and its shared dependencies as read-only. '
+    : '';
+  const request = `${requests[scenario]}\n\nWork only in the provided project. ${method}${cliInstruction}Use existing tools and reviewed project-local build/test procedures; do not inspect other experiment runs, evaluator sources or withheld answers, install global tools, contact external services, use private data, push or deploy. Stop processes you own when finished.\n`;
   await writeFile(join(output, 'request.md'), request, { flag: 'wx' });
-  const hashes = {};
-  const hashFiles = async (dir, prefix = '') => {
-    for (const entry of await readdir(dir, { withFileTypes: true })) {
-      const name = prefix + entry.name;
-      if (entry.isSymbolicLink())
-        hashes[name] = { sharedReadOnlyLink: await readlink(join(dir, entry.name)) };
-      else if (entry.isDirectory()) await hashFiles(join(dir, entry.name), name + '/');
-      else
-        hashes[name] = createHash('sha256')
-          .update(await readFile(join(dir, entry.name)))
-          .digest('hex');
-    }
-  };
-  await hashFiles(output);
+  const hashes = await snapshotFiles(output);
   await writeFile(
     join(output, 'initial-inputs.json'),
     JSON.stringify({ version: 1, scenario, variant, hashes }, null, 2) + '\n',

@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
 import { observe } from './observe.mjs';
 import { provider, expected, success } from './provider.mjs';
 
@@ -15,8 +16,9 @@ try {
   // recover this way on a real platform. This script demonstrates retained history.
   for (const label of ['pending', 'failed', 'passed']) {
     const observation = await observe(fixture.url, expected);
-    const path = `${label}-${Date.now()}.json`;
-    await writeFile(join(directory, path), JSON.stringify(observation, null, 2) + '\n', {
+    const path = `${label}-${randomUUID()}.json`;
+    const bytes = JSON.stringify(observation, null, 2) + '\n';
+    await writeFile(join(directory, path), bytes, {
       flag: 'wx',
     });
     const attachment = {
@@ -31,6 +33,7 @@ try {
         {
           path: `.clinx/inbox/${path}`,
           description: 'Actual loopback response and interpretation',
+          expectedSha256: createHash('sha256').update(bytes).digest('hex'),
         },
       ],
       limitations: [

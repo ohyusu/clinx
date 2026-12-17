@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "system": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "reference": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "url": {
+      "type": "string",
+      "maxLength": 4096
+    },
+    "observedVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    }
+  },
+  "required": [
+    "system",
+    "reference"
+  ],
+  "additionalProperties": false
+}

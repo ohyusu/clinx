@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "enabled": {
+      "type": "boolean"
+    },
+    "retentionDays": {
+      "default": 30,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365
+    },
+    "purge": {
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "enabled"
+  ],
+  "additionalProperties": false
+}

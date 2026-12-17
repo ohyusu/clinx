@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { lstat, readFile, readdir, readlink } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { lstat, open, readFile, readdir, readlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,21 +8,50 @@ export const fixture = fileURLToPath(new URL('../fixture/', import.meta.url));
 export const repositories = ['api', 'policy', 'console', 'analytics'];
 export const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+// Keep the metadata check and bounded read on the same opened file.
+export async function readSnapshotFile(path, limit = 8 * 1024 * 1024) {
+  const handle = await open(
+    path,
+    constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
+  );
+  try {
+    const info = await handle.stat();
+    const fields = ['dev', 'ino', 'mode', 'size', 'mtimeMs', 'ctimeMs'];
+    if (!info.isFile() || info.size > limit) throw new Error('Snapshot file size limit exceeded');
+    const buffer = Buffer.alloc(info.size + 1);
+    let size = 0;
+    while (size < buffer.length) {
+      const read = await handle.read(buffer, size, buffer.length - size, null);
+      if (read.bytesRead === 0) break;
+      size += read.bytesRead;
+    }
+    const after = await handle.stat();
+    if (size !== info.size || fields.some((field) => after[field] !== info[field]))
+      throw new Error('Snapshot file changed while reading');
+    return { content: buffer.subarray(0, size), mode: info.mode };
+  } finally {
+    await handle.close();
+  }
+}
+
 // Evaluator-owned source bytes, independent of candidate commits and Git config.
 // No symlink traversal. Added/deleted files and file kinds also count as changes.
 export async function snapshot(directory) {
   const files = Object.create(null);
   async function walk(path, prefix = '') {
-    for (const name of (await readdir(path)).sort()) {
-      if (name === '.git') continue;
-      const key = prefix + name;
-      const target = join(path, name);
-      const stat = await lstat(target);
-      if (stat.isSymbolicLink()) files[key] = `link:${await readlink(target)}`;
-      else if (stat.isDirectory()) await walk(target, `${key}/`);
-      else if (stat.isFile())
-        files[key] = `file:${stat.mode & 0o111}:${digest(await readFile(target))}`;
-      else files[key] = 'special';
+    const entries = (await readdir(path, { withFileTypes: true })).sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    );
+    for (const entry of entries) {
+      if (entry.name === '.git') continue;
+      const key = prefix + entry.name;
+      const target = join(path, entry.name);
+      if (entry.isSymbolicLink()) files[key] = `link:${await readlink(target)}`;
+      else if (entry.isDirectory()) await walk(target, `${key}/`);
+      else if (entry.isFile()) {
+        const { content, mode } = await readSnapshotFile(target);
+        files[key] = `file:${mode & 0o111}:${digest(content)}`;
+      } else files[key] = 'special';
     }
   }
   if (!(await lstat(directory)).isDirectory())

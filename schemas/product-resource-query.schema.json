@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "q": {
+      "default": "",
+      "type": "string",
+      "maxLength": 160
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "knowledge",
+        "skill",
+        "service",
+        "workspace-definition",
+        "collection"
+      ]
+    },
+    "use": {
+      "type": "string",
+      "enum": [
+        "reference",
+        "requirement",
+        "method"
+      ]
+    },
+    "tag": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "project": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        {
+          "type": "string",
+          "const": "common"
+        }
+      ]
+    },
+    "status": {
+      "default": "active",
+      "type": "string",
+      "enum": [
+        "active",
+        "archived",
+        "all"
+      ]
+    },
+    "limit": {
+      "default": 20,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "after": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,6 +1,51 @@
-# Start from a requirement and repository
+# Start with clinx
 
 [简体中文](../zh-CN/cold-start.md)
+
+## Open clinx
+
+After [installing the reviewed CLI package](installation.md#install-and-open-the-product),
+run this in a directory you own:
+
+```sh
+clinx open
+```
+
+The product opens in the system browser when launched from an interactive terminal.
+It also prints a private local URL. Use `clinx open --no-browser` on a machine where
+you want to open that URL yourself; headless and JSON invocations never launch a browser.
+Keep the terminal running. Closing it stops this local instance and the team services
+or Codex process that it started.
+
+You can start with either a team or a development project:
+
+1. **Team first:** open the team area and create a team, or connect an existing team
+   with its address and your member credential. Creation saves the initial maintainer
+   credential privately and opens the team through a one-time browser handoff. No code
+   checkout or project configuration is required.
+2. **Project first:** create a project and give it a name and purpose. When development
+   needs code, register the actual local source directory and bind its source ID to
+   the project. Local paths stay on that machine.
+3. **Deliver work:** describe the outcome and acceptance conditions, place the work in
+   a project, then open its work page to inspect context, connect local Codex, run an
+   explicitly reviewed action and read the resulting deliverables.
+4. **Reuse the right resource:** save knowledge as readable text or a clearly marked
+   link; define a Skill with its standard name, trigger description and instructions
+   for a real `SKILL.md` package download; use service entries for links to the original
+   system. Valid engineering configuration belongs to the explicit engineering-definition
+   type. Choose applicable projects and a maintainer; this organizes discovery, not
+   access or automatic adoption. Link-only content remains unread, and a downloaded
+   package does not by itself install, load or execute the Skill. The
+   [team delivery guide](team-workflow.md) explains versioned adoption, selected use,
+   stopping use and the separate configuration preview.
+
+Run `clinx open --allow-checks` when this instance should support project checks.
+The user still reviews the execution plan before a check starts. `clinx workbench`
+remains a compatible launch command; `clinx review` provides a read-only default.
+See [team service operations, permissions and recovery](team-service.md) for shared
+hosting and [the CLI reference](cli.md) for explicit capabilities.
+
+## Start through an existing agent
 
 For a copyable project, agent request, confirmation and CLI session, start with the
 [hands-on tutorial](hands-on.md). This guide adapts that workflow to your own inputs.
@@ -29,8 +74,9 @@ choice for this task, not a mandatory gate for every change; state your actual b
 Once the Skill and context entry are discoverable, later requests need only new intent
 and relevant changed constraints. The agent follows the
 [cold-start procedure](../../skills/clinx-delivery/references/cold-start.md), reading other
-references only when needed. The CLI itself does not fetch PRDs, clone repositories,
-invoke a model or run this workflow.
+references only when needed. Installing a Skill does not fetch PRDs, clone repositories
+or start a model. In the product, source reads and host execution remain explicit actions
+with their own scope and authority.
 
 To confirm the design before implementation, say so in the request. The agent can
 investigate and prepare the decision, then wait before implementing. See

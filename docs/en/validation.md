@@ -17,6 +17,11 @@ checks repository links, translation-review byte bindings, public-file hygiene a
 Translation hashes detect changed guides, not semantic equivalence. Coverage measures compiled
 CLI modules and the entrypoint, not Skill effectiveness or browser acceptance.
 
+The test runner uses four workers by default. On a busy machine, set
+`CLINX_TEST_CONCURRENCY=1 npm run check` or use `2`, `3`, or `4` as the worker
+limit. The override also applies to `npm test` and `npm run test:coverage`.
+It does not change the test inventory, assertions, or deadlines.
+
 `test:package` creates a local tarball, inspects its paths and extracted contents,
 installs it in a separate temporary directory, and exercises the installed binary,
 examples, evaluation CLI preparation and execution, and Skill lifecycle. It also

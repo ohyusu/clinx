@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "maintainer",
+        "contributor",
+        "reviewer",
+        "viewer"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "role"
+  ],
+  "additionalProperties": false
+}

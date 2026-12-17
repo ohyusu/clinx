@@ -4,6 +4,7 @@
 
 New to clinx? Follow one of these paths:
 
+- **Start or continue daily work:** use the [everyday work guide](daily-work.md).
 - **Use clinx on your project:** [start from a requirement](cold-start.md).
 - **Try a runnable example:** follow the [hands-on tutorial](hands-on.md).
 - **Install or update the Skills and CLI:** read [installation](installation.md).
@@ -22,6 +23,13 @@ The Skills guide the agent without requiring the CLI. The remaining pages are re
 | Investigate, retain, and correct engineering knowledge | [Knowledge](knowledge.md)          |
 
 ## Optional records and reference
+
+- [Local browser review with optional feedback](local-review.md)
+- [Reuse a project definition on another workspace](workspace-reuse.md)
+- [Share requirements and review results with a team](team-service.md)
+- [Team delivery and the personal workbench](team-workflow.md)
+- [Carry consumer feedback through repair](feedback.md)
+- [Review delivery evidence and consumer scenarios](delivery-review.md)
 
 | Need                                      | Guide                                     |
 | ----------------------------------------- | ----------------------------------------- |

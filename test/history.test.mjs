@@ -64,7 +64,7 @@ test('empty supplied options fail rather than widening or defaulting the request
     ['status', 'change', '--limit', '1'],
   ])
     assert.equal(cli(dir, ...args).status, 3, args.join(' '));
-  assert.equal(cli(dir, 'context', 'change').out.focus, 'discover');
+  assert.equal(cli(dir, 'context', 'change').out.focus, 'build');
   assert.equal(
     cli(dir, 'evidence', 'list', 'change', '--record', '00000000-0000-4000-8000-000000000000').out
       .records[0].integrity,

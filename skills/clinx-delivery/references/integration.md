@@ -90,6 +90,15 @@ boundaries intact when contributing a generalization.
 
 ## Reuse tools before wrapping them
 
+Start from the needed operation, not a catalog inventory. If its native command is
+unknown, follow the applicable project entry to the owner's capability search, guide
+or host-provided catalog. A static manifest scan with no commands is not evidence
+of missing tools; the existing workflow may expose the operation through a Skill
+or plugin. Narrow the search by the actual task and inspect the returned original
+entrypoint and its target, prerequisites and effects. Do not load every Skill or
+infer that a directory is active. If a catalog is unavailable, use other authorized
+project evidence and report only the dependent gap.
+
 Read the installed tool's actual help, approved Skill and project bindings. If they
 already support the operation, invoke them directly within authority. Do not create
 a second registry of stable platform IDs or transcribe a whole manual.

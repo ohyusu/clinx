@@ -32,6 +32,9 @@ node demo.mjs
 pending, failed and successful responses from the local fixture in `.clinx/inbox/`.
 Those responses are deliberately synthetic; this demonstrates preservation of
 conflicting history, not recovery of a real job. The script closes its owned server.
+Each snapshot has a unique name and an `expectedSha256` computed from the same bytes
+written to disk. Replacing it before attachment is rejected; this pin does not replace
+the observer's operation/target/build checks or make the response authentic.
 For each printed path, archive the observation using the existing command:
 
 ```sh

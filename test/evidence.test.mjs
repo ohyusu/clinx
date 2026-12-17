@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir, rename, symlink, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fixture, cli, put, json, contract } from './helpers.mjs';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const observation = () => ({
   obligations: ['browser'],
@@ -33,6 +33,59 @@ async function setup() {
 }
 const add = ({ dir, file }) => cli(dir, 'evidence', 'attach', 'change', '--file', file);
 const list = ({ dir }) => cli(dir, 'evidence', 'list', 'change');
+
+test('reviewed artifact digest rejects replacement before capture and preserves accepted bytes', async () => {
+  const f = await setup();
+  const path = join(f.dir, '.clinx/inbox/browser.txt');
+  const reviewed = await readFile(path);
+  const expectedSha256 = createHash('sha256').update(reviewed).digest('hex');
+  const input = observation();
+  input.artifacts[0].expectedSha256 = expectedSha256;
+  await json(f.file, input);
+  await put(path, 'another operation replaced the same path');
+  const refused = add(f);
+  assert.equal(refused.status, 3);
+  assert.match(refused.err + JSON.stringify(refused.out), /reviewed SHA-256/);
+  assert.deepEqual(list(f).out.records, []);
+  const { previewEvidence } = await import('../dist/evidence.js');
+  const { openWorkspace } = await import('../dist/workspace.js');
+  await assert.rejects(
+    previewEvidence(await openWorkspace(f.dir), 'change', input),
+    /reviewed SHA-256/,
+  );
+  await put(path, reviewed);
+  const accepted = add(f);
+  assert.equal(accepted.status, 0, accepted.err);
+  assert.equal(accepted.out.record.artifacts[0].expectedSha256, expectedSha256);
+  assert.equal(accepted.out.record.artifacts[0].sha256, expectedSha256);
+  await put(path, 'changed after capture');
+  const record = list(f).out.records[0];
+  assert.equal(record.integrity, 'intact');
+  assert.equal(record.remoteState, 'not-checked');
+  assert.deepEqual(
+    await readFile(join(f.dir, dirname(accepted.out.path), accepted.out.record.artifacts[0].path)),
+    reviewed,
+  );
+  const changed = accepted.out.record;
+  changed.artifacts[0].expectedSha256 = '0'.repeat(64);
+  await json(join(f.dir, accepted.out.path), changed);
+  assert.equal(list(f).out.records[0].integrity, 'invalid');
+  assert.equal(cli(f.dir, 'context', 'change').out.evidence.records.length, 0);
+});
+
+test('artifact digest pins are optional but supplied digests must be lowercase SHA-256', async () => {
+  const f = await setup();
+  for (const invalid of ['', 'A'.repeat(64), '0'.repeat(63), 0, null]) {
+    const input = observation();
+    input.artifacts[0].expectedSha256 = invalid;
+    await json(f.file, input);
+    assert.equal(add(f).status, 3);
+  }
+  await json(f.file, observation());
+  const legacy = add(f);
+  assert.equal(legacy.status, 0, legacy.err);
+  assert.equal(Object.hasOwn(legacy.out.record.artifacts[0], 'expectedSha256'), false);
+});
 
 test('resumption discovers conflicting observer assertions without checking or promoting them', async () => {
   const f = await setup();

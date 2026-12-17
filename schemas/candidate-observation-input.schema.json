@@ -1,0 +1,732 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "allOf": [
+        {
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        {
+          "pattern": "^[a-f0-9-]{36}$"
+        }
+      ]
+    },
+    "candidate": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "allOf": [
+            {
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            {
+              "pattern": "^[a-f0-9-]{36}$"
+            }
+          ]
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "observer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+    },
+    "capture": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384,
+          "pattern": "\\S"
+        },
+        "expectedSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "path",
+        "expectedSha256"
+      ],
+      "additionalProperties": false
+    },
+    "maxAgeSeconds": {
+      "default": 300,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300
+    },
+    "components": {
+      "minItems": 1,
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+          },
+          "instance": {
+            "type": "object",
+            "properties": {
+              "before": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "record": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 31
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "header"
+                      },
+                      "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "record",
+                      "kind",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "record": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 31
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "json-pointer"
+                      },
+                      "pointer": {
+                        "type": "string",
+                        "maxLength": 2048
+                      }
+                    },
+                    "required": [
+                      "record",
+                      "kind",
+                      "pointer"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "after": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "record": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 31
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "header"
+                      },
+                      "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "record",
+                      "kind",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "record": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 31
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "json-pointer"
+                      },
+                      "pointer": {
+                        "type": "string",
+                        "maxLength": 2048
+                      }
+                    },
+                    "required": [
+                      "record",
+                      "kind",
+                      "pointer"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "consumer": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "record": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 31
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "header"
+                      },
+                      "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "record",
+                      "kind",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "record": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 31
+                      },
+                      "kind": {
+                        "type": "string",
+                        "const": "json-pointer"
+                      },
+                      "pointer": {
+                        "type": "string",
+                        "maxLength": 2048
+                      }
+                    },
+                    "required": [
+                      "record",
+                      "kind",
+                      "pointer"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": [
+              "before",
+              "after",
+              "consumer"
+            ],
+            "additionalProperties": false
+          },
+          "artifacts": {
+            "minItems": 1,
+            "maxItems": 32,
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "artifact": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "body"
+                    },
+                    "record": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 31
+                    }
+                  },
+                  "required": [
+                    "artifact",
+                    "kind",
+                    "record"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "before": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "record": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 31
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "header"
+                            },
+                            "name": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]{1,128}$"
+                            }
+                          },
+                          "required": [
+                            "record",
+                            "kind",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "record": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 31
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "json-pointer"
+                            },
+                            "pointer": {
+                              "type": "string",
+                              "maxLength": 2048
+                            }
+                          },
+                          "required": [
+                            "record",
+                            "kind",
+                            "pointer"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "after": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "record": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 31
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "header"
+                            },
+                            "name": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]{1,128}$"
+                            }
+                          },
+                          "required": [
+                            "record",
+                            "kind",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "record": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 31
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "json-pointer"
+                            },
+                            "pointer": {
+                              "type": "string",
+                              "maxLength": 2048
+                            }
+                          },
+                          "required": [
+                            "record",
+                            "kind",
+                            "pointer"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "consumer": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "record": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 31
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "header"
+                            },
+                            "name": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]{1,128}$"
+                            }
+                          },
+                          "required": [
+                            "record",
+                            "kind",
+                            "name"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "record": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 31
+                            },
+                            "kind": {
+                              "type": "string",
+                              "const": "json-pointer"
+                            },
+                            "pointer": {
+                              "type": "string",
+                              "maxLength": 2048
+                            }
+                          },
+                          "required": [
+                            "record",
+                            "kind",
+                            "pointer"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "artifact": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "const": "identity"
+                    }
+                  },
+                  "required": [
+                    "before",
+                    "after",
+                    "consumer",
+                    "artifact",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "instance",
+          "artifacts"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "routing": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "record": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 31
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "header"
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]{1,128}$"
+                }
+              },
+              "required": [
+                "record",
+                "kind",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "record": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 31
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "json-pointer"
+                },
+                "pointer": {
+                  "type": "string",
+                  "maxLength": 2048
+                }
+              },
+              "required": [
+                "record",
+                "kind",
+                "pointer"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "after": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "record": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 31
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "header"
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]{1,128}$"
+                }
+              },
+              "required": [
+                "record",
+                "kind",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "record": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 31
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "json-pointer"
+                },
+                "pointer": {
+                  "type": "string",
+                  "maxLength": 2048
+                }
+              },
+              "required": [
+                "record",
+                "kind",
+                "pointer"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "consumer": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "record": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 31
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "header"
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]{1,128}$"
+                }
+              },
+              "required": [
+                "record",
+                "kind",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "record": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 31
+                },
+                "kind": {
+                  "type": "string",
+                  "const": "json-pointer"
+                },
+                "pointer": {
+                  "type": "string",
+                  "maxLength": 2048
+                }
+              },
+              "required": [
+                "record",
+                "kind",
+                "pointer"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "records": {
+          "maxItems": 32,
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "record": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 31
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "header"
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]{1,128}$"
+                  }
+                },
+                "required": [
+                  "record",
+                  "kind",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "record": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 31
+                  },
+                  "kind": {
+                    "type": "string",
+                    "const": "json-pointer"
+                  },
+                  "pointer": {
+                    "type": "string",
+                    "maxLength": 2048
+                  }
+                },
+                "required": [
+                  "record",
+                  "kind",
+                  "pointer"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "before",
+        "after",
+        "consumer",
+        "records"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "id",
+    "candidate",
+    "observer",
+    "entry",
+    "capture",
+    "components",
+    "routing"
+  ],
+  "additionalProperties": false
+}

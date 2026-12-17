@@ -1,5 +1,5 @@
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
-import type { ParsedTests } from './schema.js';
+import type { ParsedTests, JUnitDiagnostics } from './schema.js';
 
 type XmlNode = Record<string, unknown>;
 const array = (value: unknown): unknown[] =>
@@ -34,6 +34,58 @@ function metadata(node: XmlNode): void {
   }
 }
 export function parseJUnit(xml: string): ParsedTests {
+  return parseReport(xml);
+}
+
+// Reuse the exact validation traversal; never parse the UI's truncated preview.
+export function junitDiagnostics(xml: string): JUnitDiagnostics {
+  const cases: JUnitDiagnostics['cases'] = [];
+  let failed = 0,
+    skipped = 0;
+  const parsed = parseReport(xml, (id, status, node) => {
+    if (status === 'pass') return;
+    if (status === 'fail' ? failed++ >= 20 : skipped++ >= 20) return;
+    const parts: string[] = [];
+    let omitted = false;
+    for (const key of status === 'fail' ? ['failure', 'error'] : ['skipped']) {
+      const entries = array(node[key]);
+      omitted ||= entries.length > 4;
+      for (const entry of entries.slice(0, 4)) {
+        if (typeof entry === 'string') parts.push(key + ': ' + entry);
+        else {
+          const element = object(entry);
+          parts.push(
+            key +
+              ': ' +
+              ['@_type', '@_message', '#text']
+                .map((field) => element[field])
+                .filter((value) => typeof value === 'string')
+                .join('\n'),
+          );
+        }
+      }
+    }
+    const detail = parts.join('\n');
+    cases.push({
+      id: id.slice(0, 1024),
+      status,
+      detail: detail.slice(0, 2000),
+      truncated: omitted || id.length > 1024 || detail.length > 2000,
+    });
+  });
+  const { tests: _tests, ...summary } = parsed;
+  return {
+    summary,
+    cases,
+    omittedFailed: Math.max(0, failed - 20),
+    omittedSkipped: Math.max(0, skipped - 20),
+  };
+}
+
+function parseReport(
+  xml: string,
+  inspect?: (id: string, status: 'pass' | 'fail' | 'skip', node: XmlNode) => void,
+): ParsedTests {
   if (Buffer.byteLength(xml) > 8 * 1024 * 1024) throw new Error('JUnit XML is too large');
   if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(xml))
     throw new Error('DTD and entity declarations are forbidden');
@@ -89,7 +141,18 @@ export function parseJUnit(xml: string): ParsedTests {
           : testcase.skipped !== undefined
             ? 'skip'
             : 'pass';
-      tests.push({ id: `${classname}#${name}`, status });
+      // Node can emit a passing file wrapper when no named test matches. Keep the
+      // producer's counts, but flag this convention for explicit identity review.
+      // This is not a general claim about whether assertions ran inside the file.
+      const file = testcase['@_file'];
+      const normalizedName = name.replaceAll('\\', '/').replace(/^\.\//, '');
+      const normalizedFile = typeof file === 'string' ? file.replaceAll('\\', '/') : '';
+      const fileLevel =
+        classname === 'test' &&
+        normalizedName.length > 0 &&
+        (normalizedFile === normalizedName || normalizedFile.endsWith('/' + normalizedName));
+      tests.push({ id: `${classname}#${name}`, status, ...(fileLevel ? { fileLevel: true } : {}) });
+      inspect?.(`${classname}#${name}`, status, testcase);
       total++;
     }
     for (const child of array(suite.testsuite)) total += visit(child, depth + 1);

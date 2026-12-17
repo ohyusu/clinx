@@ -20,7 +20,10 @@ npm run bundle
 ```
 
 Maven 验证要求已有 JDK 17+ 与 Maven。包测试使用本地包和临时安装，
-不修改用户的全局工具、不发布。测试可能保留临时工程供诊断；清理前确定精确目录确实由测试创建。
+不修改用户的全局工具、不发布。全仓测试及覆盖率命令为每轮创建独立临时目录，
+测试进程结束时回收该目录，包括失败或已处理的中断。macOS 上在必要时使用短路径，
+避免 Unix Socket 地址过长。直接执行测试、Maven 或包测试可能保留诊断工程；
+清理前须确定精确目录确实由测试创建。强制杀死进程仍可能留下临时数据。
 
 - 修缺陷时尽量先补失败的行为回归；验证失败与未决路径，不只验证成功脚手架。
 - 模型维护在 `src/schema.ts`，构建生成 Schema。命令、字段、退出码与包内资源视为公开接口。
@@ -58,7 +61,7 @@ CLI 语义归属代码与 Schema，Agent 指令归属 Skill。发现错误时修
 
 ## 问题反馈与贡献
 
-非敏感问题使用[仓库 Issues](https://github.com/yusu1210/clinx/issues)。
+非敏感问题使用[仓库 Issues](https://github.com/ohyusu/clinx/issues)。
 提供版本、OS/Node、最小合成输入、精确命令、预期与实际行为。
 先脱敏，不上传整个私有工程或 `.clinx` 目录。漏洞遵循[安全反馈](SECURITY.zh-CN.md#反馈)。
 
@@ -68,7 +71,7 @@ PR 说明问题、取舍、测试和相关文档变化，分离无关重构。
 ## 发布准备
 
 源码公开与 npm 发布是两个决定。公开仓库为
-[yusu1210/clinx](https://github.com/yusu1210/clinx)；
+[ohyusu/clinx](https://github.com/ohyusu/clinx)；
 npm 发布明确获准前保留 `private: true`。
 
 维护者需完成：
@@ -93,7 +96,7 @@ npm 发布明确获准前保留 `private: true`。
 不覆盖已审阅候选。直接验收该 tarball，不重新打包：
 
 ```sh
-npm run test:package -- --tarball ./artifacts/clinx-0.2.0-dev.0/clinx-0.2.0-dev.0.tgz
+npm run test:package -- --tarball ./artifacts/clinx-0.6.0/clinx-0.6.0.tgz
 ```
 
 测试会打印候选路径及 SHA-256，应与 `SHA256SUMS` 核对。

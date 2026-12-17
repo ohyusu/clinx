@@ -69,6 +69,19 @@ unrelated sources; omission binds all configured sources. Do not turn the organi
 catalog into a task configuration or bind an entire knowledge collection as design input.
 For remote material used in decisions, retain a version-qualified reference and, when
 authorized and needed, the relevant local evidence; a URL alone does not bind its bytes.
+When the workspace already uses the optional CLI catalog, use `clinx resource search`
+with relevant terms and an explicitly selected team connection when needed, then
+`clinx resource show ID --json` to inspect the exact source. Use the existing capture
+and adoption commands only for selected material; `--help` describes their reviewed
+inputs and write gates. Catalog Skill projection is a separate explicit operation.
+For an adopted resource, use its exact saved snapshot ID and content digest with
+`clinx resource snapshot ID --digest HASH --task TASK --json` (optional
+`--attachment PATH`). Respect task context exclusions, and do not substitute the
+latest catalog version. If explicitly requested, `clinx skill discover NAME
+--codex-socket PATH` observes the verified entry on an already selected host.
+A resource read, saved method text, verified local files, native discovery and
+actual host use are not interchangeable. Do not initialize a catalog or connect a team just to perform a
+routine lookup when the owner already provides a normal entry.
 
 ## Keep one maintained source
 

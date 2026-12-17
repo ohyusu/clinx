@@ -16,6 +16,10 @@ npm run test:maven
 翻译摘要检测指南变化，不证明语义等价。
 覆盖率统计编译后的 CLI 模块与入口，不代表 Skill 效果或浏览器验收。
 
+测试默认使用四路并发。本机负载较高时，可运行 `CLINX_TEST_CONCURRENCY=1 npm run check`，
+也可将并发数设为 `2`、`3` 或 `4`。该设置同样适用于 `npm test` 和 `npm run test:coverage`，
+不会改变测试范围、断言或超时限制。
+
 `test:package` 创建本地包、检查路径和解包后的内容，在独立临时目录安装，
 验证安装后的命令、示例、评测 CLI 的准备与执行，以及 Skill 生命周期；还会在隔离 npm 全局前缀安装，
 从其他 cwd 通过 PATH 调用 `clinx`，验证帮助、文本/JSON、案例复制与实际检查。

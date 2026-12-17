@@ -1,12 +1,72 @@
-# Install, connect and maintain clinx
+# Install and open clinx
 
 [简体中文](../zh-CN/installation.md)
 
-Use the Skill to guide the agent. Add the CLI when you want repeatable local records,
-verification receipts or workspace-local Skill management. Neither requires changing
-the business project's language, package manager, build system or deployment tools.
+Install the reviewed local package to use the product for projects, requirements,
+teams and shared resources. Open it with `clinx open`; no Skill installation or
+`clinx init` is required to open the app or create a team. Independent Skills remain
+available for people who want to work directly with an existing agent.
 
-## Default: connect the Skill and give the task
+## Install and open the product
+
+Version 0.6.0 is distributed as reviewed source and a local release package; it is not an npm registry release.
+Do not use a package fetched only by the name `clinx` until this repository announces
+its verified registry identity. A GitHub source archive is not an installable CLI package:
+the CLI package also contains the compiled runtime and declares its public dependencies.
+
+With a reviewed `clinx-0.6.0.tgz` package, install on macOS/Linux using Node.js
+22.16+ and npm:
+
+```sh
+npm install --global --ignore-scripts /path/to/clinx-0.6.0.tgz
+clinx --version
+clinx open
+```
+
+Run `clinx open` from the directory you want to use for local work, or select one
+with `--root /path/to/workspace`. An interactive terminal opens the system browser;
+`--no-browser` leaves the URL for you to open. Keep that terminal running. See the
+[short product guide](cold-start.md) for projects, work, resources and teams.
+
+The package includes `npm-shrinkwrap.json`, locking direct and transitive dependency
+versions and integrity. Installation still needs the registry or cached dependencies;
+the tarball is not a dependency-free offline executable. No lifecycle scripts are
+needed at installation. Use an approved registry mirror when required. This is npm's
+[publishable lockfile for CLI applications](https://docs.npmjs.com/cli/v11/configuring-npm/npm-shrinkwrap-json/),
+not a requirement for the business project's package manager.
+
+To prepare a local package from reviewed source today:
+
+```sh
+git clone --branch engineering-workspace https://github.com/ohyusu/clinx.git
+cd clinx
+npm ci
+npm run bundle
+npm install --global --ignore-scripts ./artifacts/clinx-0.6.0/clinx-0.6.0.tgz
+clinx --version
+```
+
+Review the checkout and scripts before running them; pin the reviewed revision for
+reproducibility. `bundle` builds and creates a new candidate directory with the CLI
+package, separate delivery and knowledge Skill archives and `SHA256SUMS`. It refuses to overwrite an
+existing candidate. Maintainers should run the [release checks](../../CONTRIBUTING.md#release-readiness)
+before distributing it. Checksums detect changed bytes, not publisher authenticity.
+No command above publishes a package or creates a GitHub release.
+
+Team/CI installations can pin the same tarball in a separate tools directory instead
+of using global installation. For example, with an existing, team-owned `/path/to/tools`:
+
+```sh
+npm install --prefix /path/to/tools --ignore-scripts --no-save /path/to/clinx-0.6.0.tgz
+/path/to/tools/node_modules/.bin/clinx --version
+```
+
+Add that tools directory's `node_modules/.bin` to the runner's `PATH` through its
+normal configuration. Do not introduce a business-repository `package.json` just to
+use clinx. Source development remains separate: contributors can run
+`node bin/clinx.mjs` after `npm ci` and `npm run build`; no shell function is required.
+
+## Optional: use Skills with an existing agent
 
 Keep the complete reviewed `skills/clinx-delivery` or `skills/clinx-knowledge` folder, including its references
 and license, in a host-supported location, or ask the agent to read its absolute
@@ -23,60 +83,6 @@ Reuse an available host/team copy instead of initializing again. Without one, as
 Once the Skill is available in the session, state the requirement and changed constraints normally. Resolve known projects through the current context; provide a project or knowledge anchor only when missing. See [context reuse](project-context.md). If the host provides installation, it can connect the complete Skill through its supported mechanism within authority. Independent knowledge questions can use the knowledge Skill without learning its four intents.
 
 Host installations follow host management; team-versioned copies follow team review; only CLI-managed workspace copies use `clinx skill update`. Choose one owner and avoid competing copies.
-
-## Add the CLI when needed
-
-The current version is a source/local-package preview, not an npm registry release.
-Do not use a package fetched only by the name `clinx` until this repository announces
-its verified registry identity. A GitHub source archive is not an installable CLI package:
-the CLI package also contains the compiled runtime and declares its public dependencies.
-
-With a reviewed `clinx-0.2.0-dev.0.tgz` package, install on macOS/Linux using Node.js
-22.16+ and npm:
-
-```sh
-npm install --global --ignore-scripts /path/to/clinx-0.2.0-dev.0.tgz
-clinx --version
-clinx --help
-```
-
-The package includes `npm-shrinkwrap.json`, locking direct and transitive dependency
-versions and integrity. Installation still needs the registry or cached dependencies;
-the tarball is not a dependency-free offline executable. No lifecycle scripts are
-needed at installation. Use an approved registry mirror when required. This is npm's
-[publishable lockfile for CLI applications](https://docs.npmjs.com/cli/v11/configuring-npm/npm-shrinkwrap-json/),
-not a requirement for the business project's package manager.
-
-To prepare a local package from reviewed source today:
-
-```sh
-git clone https://github.com/yusu1210/clinx.git
-cd clinx
-npm ci
-npm run bundle
-npm install --global --ignore-scripts ./artifacts/clinx-0.2.0-dev.0/clinx-0.2.0-dev.0.tgz
-clinx --version
-```
-
-Review the checkout and scripts before running them; pin the reviewed revision for
-reproducibility. `bundle` builds and creates a new candidate directory with the CLI
-package, separate delivery and knowledge Skill archives and `SHA256SUMS`. It refuses to overwrite an
-existing candidate. Maintainers should run the [release checks](../../CONTRIBUTING.md#release-readiness)
-before distributing it. Checksums detect changed bytes, not publisher authenticity.
-No command above publishes a package or creates a GitHub release.
-
-Team/CI installations can pin the same tarball in a separate tools directory instead
-of using global installation. For example, with an existing, team-owned `/path/to/tools`:
-
-```sh
-npm install --prefix /path/to/tools --ignore-scripts --no-save /path/to/clinx-0.2.0-dev.0.tgz
-/path/to/tools/node_modules/.bin/clinx --version
-```
-
-Add that tools directory's `node_modules/.bin` to the runner's `PATH` through its
-normal configuration. Do not introduce a business-repository `package.json` just to
-use clinx. Source development remains separate: contributors can run
-`node bin/clinx.mjs` after `npm ci` and `npm run build`; no shell function is required.
 
 ## Connect a workspace
 

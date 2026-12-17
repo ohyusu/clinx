@@ -70,6 +70,21 @@ Artifacts must be regular files: at most 8 files, 8 MiB each, 16 MiB total, all 
 For larger recordings, export a focused trace or retain a private archive reference
 in the observation. Do not truncate necessary evidence and claim complete coverage.
 
+An artifact may also declare `expectedSha256`: the lowercase 64-character SHA-256
+of the exact reviewed bytes. Preview and capture reject a mismatch before creating
+an archive; capture copies the same in-memory bytes that were checked. The saved
+artifact retains both the expected and actual digest. Omission preserves the existing
+capture behavior. The browser form already binds saving to its preview digest; it
+does not provide a field for this additional caller-supplied pin.
+
+For native tools that return temporary file references, read and validate the actual
+response identity first, retain a unique private snapshot, and compute the pin from
+those same bytes. A successful envelope or a filename does not identify its contents.
+Do not reread a mutable path to compute a replacement pin after reviewing different
+bytes. This check detects byte substitution, not a wrong identity already present in
+the reviewed content, remote authenticity, freshness or business success. A mismatch
+requires investigation; never silently remove or regenerate the pin to make it pass.
+
 `attach` copies bytes into a new `.clinx/evidence/TASK-ID/UUID/` directory, hashes them
 and binds the capture to current contract/design, task-related definitions and sources.
 Each saved artifact retains its qualified `original` reference. Later removal or
@@ -80,6 +95,47 @@ It never overwrites earlier observations or invokes project commands. Metadata i
 published last; interrupted capture can leave an invalid partial record. Inspect
 that specific directory; clinx does not perform automatic destructive cleanup.
 Keep `.clinx/` ignored. File permissions do not replace sensitive-content review.
+
+## Declare verification scope and test intent
+
+Observations may include an optional `assessment` object. All four fields are required when the object is present:
+
+```json
+{
+  "scope": "source-method",
+  "intents": ["characterization", "defensive"],
+  "substitutes": ["Local transport spy"],
+  "unobserved": ["Actual receiver and native host"]
+}
+```
+
+`scope` is one of `source-method`, `component`, `integration`, `browser`, `native-host`, `other`, or `unknown`. These labels describe the observer's declared execution boundary, not a ranking or attestation. A browser observation can still use simulated services; describe them in `substitutes`.
+
+`intents` contains one or more distinct values: `characterization`, `compatibility`, `defensive`, `acceptance`, `diagnostic`, or `unknown`. Unknown must stand alone. Mixed intent applies to the record, not automatically to every assertion; inspect the attached per-case results. A characterization pass only matches described current behavior. Even an acceptance intent with a pass outcome never promotes a claim.
+
+`substitutes` and `unobserved` each allow up to 32 nonblank entries. Empty arrays mean the author supplied an empty list; they do not establish absence of simulation or complete coverage. Omitted assessments remain absent in storage and display as not recorded, without inferring scope from filenames, JUnit, target names, or exit codes.
+
+The capture form supports explicit selection and displays the normalized declaration in its preview. Changing any assessment field requires a new preview. Observation details, scenario and operation lists, feedback preparation, and offline delivery review retain these declarations. They do not automatically determine whether the observation satisfies a scenario's required execution level. Existing unsaved attachment drafts still do not survive navigation.
+
+## Associate an observation with a scenario
+
+Optional `scenario` names a currently declared task scenario. If supplied, every
+obligation on the observation must belong to that scenario's mapped conditions.
+Unknown scenarios and unrelated conditions are rejected before archiving. Omit the
+field for an observation that cannot be attributed to a single scenario; older records
+remain unassigned. Matching conditions never silently assign a scenario.
+
+The capture form offers an optional scenario selector and preserves it in preview
+and the archive. Links from the scenario-observation view select the named scenario
+only when it still exists; they never copy declared target values into observed facts.
+Actual target, time, observer and supporting files still require explicit input.
+
+The scenario ID records the author's association. It is not a claim of coverage,
+version equivalence or a platform run. Removing or editing the scenario does not
+rewrite existing records. Inspect historical task bindings and target identities
+before reusing them. Offline delivery review includes the recorded scenario ID;
+feedback prepared from an observation retains it when the feedback draft has no
+selected scenario, including historical IDs with the original task basis.
 
 ## Read the distinctions
 
@@ -96,6 +152,20 @@ it never silently selects the newest pass. Missing or edited artifacts are inval
 Binding describes capture time, not necessarily the earlier observation time.
 Remote data, configuration or consumer changes can invalidate an observation without
 local changes. Hashes cannot prevent replacing both a record and its artifacts.
+
+Each inspected entry also returns `bindingChanges`: an empty array for a match, `null`
+when comparison is unavailable, or changes tagged `definition`, `task`, `source` or
+`source-order`. A source change names its ID; `captured: null` means it was added and
+`current: null` means it was removed. Other values are the compared digests (or ID lists
+for order changes). Task changes combine the contract and referenced context; they do
+not identify individual changed files. These read-only details neither rewrite the
+archive nor refresh the observed target. The metadata-only index does not compute them.
+
+Inspection compares the local input binding again after reading archived artifacts. If the
+task, configuration or declared sources changed or became unreadable during inspection,
+`localBinding` becomes `unknown` and `bindingChanges` is `null`; archive integrity keeps its
+own result. A later snapshot cannot silently validate the earlier comparison. This bounds
+one inspection; it does not lock the workspace or prove remote runtime freshness.
 
 Listing caps artifact reads at 128 MiB and the directory at 1024 records. Entries
 past the byte budget are `integrity: not-checked`, not invalid or passing; use a
@@ -148,3 +218,22 @@ the next executable step; a newer attachment or local pass cannot close that gap
 For mandatory approval, cite the current decision from its authorized source and
 check its exact object/scope and validity using the existing platform. The agent's
 delivery judgment and a local attachment cannot supply that authority.
+
+## Associate an observation with a local check operation
+
+Optional `operation` has `kind: "check"`, a lowercase operation UUID `id`, and
+`requestDigest`: SHA-256 of the canonical, schema-parsed original request. It is
+a local link, not a remote idempotency key or an assertion that the operation ran.
+The original request must exist in this task and match the inspected digest during
+preview and capture. A missing result or receipt does not prevent recording an
+inconclusive follow-up; capturing it never changes operation state or acceptance.
+
+The browser's capture form can inspect an explicitly selected operation before
+previewing. Existing observations remain unlinked unless they already declared a
+link; a shared condition or a timestamp never supplies one. Historical observations
+remain readable when their request changes or disappears. The execution page
+separates matching links from changed-request history; it does not check artifact
+integrity in its bounded metadata index. Open each observation for that inspection.
+Offline delivery review retains the operation ID and request digest, without querying
+the operation or remote target. Agent turns and terminal continuations are not
+supported by this field.

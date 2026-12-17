@@ -3,7 +3,7 @@ import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { boundedPath, findExecutable, readBounded, sha256, writeNew } from './files.js';
 import { mergeJUnit, parseJUnit } from './junit.js';
-import type { Check, CheckReceipt, ParsedTests } from './schema.js';
+import type { CandidateVerificationSelection, Check, CheckReceipt, ParsedTests } from './schema.js';
 
 const OUTPUT_LIMIT = 2 * 1024 * 1024;
 export interface Execution {
@@ -20,6 +20,7 @@ export async function execute(
   cwd: string,
   timeoutMs: number,
   abort: AbortSignal,
+  env?: NodeJS.ProcessEnv,
 ): Promise<Execution> {
   const start = performance.now();
   const executable = await findExecutable(command[0]!, cwd);
@@ -48,6 +49,7 @@ export async function execute(
     let truncated = false;
     const child = spawn(executable, command.slice(1), {
       cwd,
+      ...(env ? { env } : {}),
       shell: false,
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -130,7 +132,14 @@ export function assessTests(
   summary: ParsedTests,
 ): Pick<CheckReceipt, 'observation' | 'reason'> {
   if (check.result.format !== 'junit') throw new Error('Expected a JUnit check');
+  const expectedTests = check.result.expectedTests;
   if (summary.failed > 0) return { observation: 'fail', reason: 'JUnit contains failed tests' };
+  if (summary.tests.some((t) => t.fileLevel && !expectedTests.includes(t.id)))
+    return {
+      observation: 'inconclusive',
+      reason:
+        'Node-style file-level JUnit entries do not establish named tests ran. Review actual test selection; use named expectedTests, or explicitly list reviewed file-level IDs in expectedTests when file assertions are intentional',
+    };
   if (summary.passed < check.result.minTests)
     return {
       observation: 'inconclusive',
@@ -155,6 +164,11 @@ export async function runCheck(
   sourceRoot: string,
   runDir: string,
   abort: AbortSignal,
+  target?: {
+    selection: CandidateVerificationSelection;
+    candidateManifest: string;
+    observationManifest?: string;
+  },
 ): Promise<CheckReceipt> {
   const result: CheckReceipt = {
     id: check.id,
@@ -179,7 +193,38 @@ export async function runCheck(
     result.reason = `Pre-execution check failed; command was not started: ${String(error)}`;
     return result;
   }
-  const execution = await execute(check.command, cwd, check.timeoutMs, abort);
+  // The selected target is explicit per child, never inherited from unrelated
+  // shell state. Commands must still check their actual artifact/runtime.
+  const env = { ...process.env };
+  delete env.CLINX_VERIFICATION_CANDIDATE;
+  delete env.CLINX_VERIFICATION_TARGET;
+  const captureName =
+    target?.observationManifest && check.reuse === 'run-only'
+      ? `${check.id}.candidate-http.json`
+      : undefined;
+  if (target) {
+    env.CLINX_VERIFICATION_CANDIDATE = JSON.stringify(target.selection);
+    env.CLINX_VERIFICATION_TARGET = JSON.stringify({
+      candidateManifest: target.candidateManifest,
+      ...(target.observationManifest ? { observationManifest: target.observationManifest } : {}),
+      ...(captureName ? { capture: join(runDir, captureName) } : {}),
+    });
+  }
+  const startedAt = new Date().toISOString();
+  const execution = await execute(check.command, cwd, check.timeoutMs, abort, env);
+  const finishedAt = new Date().toISOString();
+  // Retain raw bounded capture bytes alongside the ordinary logs. Their
+  // interpretation and applicability belong to verify, not the child.
+  if (captureName) {
+    try {
+      const bytes = await readBounded(await boundedPath(runDir, captureName));
+      result.artifacts.push({ path: captureName, sha256: sha256(bytes) });
+      result.candidateCaptureWindow = { startedAt, finishedAt };
+    } catch {
+      // Missing/unsafe/oversized capture cannot establish a target match.
+      // The actual execution and report still belong in the receipt.
+    }
+  }
   Object.assign(result, {
     execution: execution.execution,
     exitCode: execution.exitCode,
@@ -210,14 +255,16 @@ export async function runCheck(
     result.reason = execution.execution;
     return result;
   }
-  if (execution.signal !== null || execution.exitCode !== 0) {
+  const commandFailed = execution.signal !== null || execution.exitCode !== 0;
+  if (commandFailed) {
     result.observation = 'fail';
     result.reason = `Command exited ${execution.exitCode}, signal ${execution.signal}`;
-    return result;
   }
   if (check.result.format === 'exit-code') {
-    result.observation = 'pass';
-    result.reason = 'Command exited zero; no test or business assertion inferred';
+    if (!commandFailed) {
+      result.observation = 'pass';
+      result.reason = 'Command exited zero; no test or business assertion inferred';
+    }
     return result;
   }
   try {
@@ -228,21 +275,32 @@ export async function runCheck(
       summary = parseJUnit(execution.stdout.toString('utf8'));
     } else {
       const parts = [];
+      const issues: string[] = [];
       for (const [index, path] of check.result.paths.entries()) {
-        const stamp = await reportStamp(cwd, path);
-        if (stamp === null || stamp === old.get(path))
-          throw new Error(`Missing or unchanged old report: ${path}`);
-        const data = await readBounded(await boundedPath(cwd, path));
-        await save(`${check.id}.${index}.xml`, data);
-        parts.push(parseJUnit(data.toString('utf8')));
+        try {
+          const stamp = await reportStamp(cwd, path);
+          if (stamp === null || stamp === old.get(path))
+            throw new Error('Missing or unchanged old report');
+          const data = await readBounded(await boundedPath(cwd, path));
+          await save(`${check.id}.${index}.xml`, data);
+          parts.push(parseJUnit(data.toString('utf8')));
+        } catch (error) {
+          issues.push(`${path}: ${String(error)}`);
+        }
       }
+      // Preserve later reports for diagnosis, but never present a partial set as complete counts.
+      if (issues.length) throw new Error(issues.join('; ').slice(0, 8192));
       summary = mergeJUnit(parts);
     }
     const { total, passed, failed, skipped } = summary;
     result.summary = { total, passed, failed, skipped };
-    Object.assign(result, assessTests(check, summary));
+    // Failed native test runners often still produce useful reports. Counts and archived
+    // bytes aid diagnosis; even an all-passing report cannot override the process failure.
+    if (!commandFailed) Object.assign(result, assessTests(check, summary));
   } catch (error) {
-    result.reason = String(error);
+    result.reason = commandFailed
+      ? `${result.reason}; JUnit evidence unavailable: ${String(error)}`
+      : String(error);
   }
   return result;
 }

@@ -68,6 +68,129 @@
     "observation": {
       "type": "object",
       "properties": {
+        "experience": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "\\S"
+            },
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "allOf": [
+                {
+                  "pattern": "^[Hh][Tt][Tt][Pp][Ss]?:\\/\\/"
+                },
+                {
+                  "pattern": "^[^\\s\\u0000-\\u001f\\u007f\\\\]+(?![\\s\\S])"
+                }
+              ]
+            }
+          },
+          "required": [
+            "title",
+            "url"
+          ],
+          "additionalProperties": false
+        },
+        "assessment": {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "type": "string",
+              "enum": [
+                "source-method",
+                "component",
+                "integration",
+                "browser",
+                "native-host",
+                "other",
+                "unknown"
+              ]
+            },
+            "intents": {
+              "minItems": 1,
+              "maxItems": 6,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "characterization",
+                  "compatibility",
+                  "defensive",
+                  "acceptance",
+                  "diagnostic",
+                  "unknown"
+                ]
+              }
+            },
+            "substitutes": {
+              "maxItems": 32,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16384,
+                "pattern": "\\S"
+              }
+            },
+            "unobserved": {
+              "maxItems": 32,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16384,
+                "pattern": "\\S"
+              }
+            }
+          },
+          "required": [
+            "scope",
+            "intents",
+            "substitutes",
+            "unobserved"
+          ],
+          "additionalProperties": false
+        },
+        "operation": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "check"
+            },
+            "id": {
+              "type": "string",
+              "allOf": [
+                {
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "pattern": "^[a-f0-9-]{36}$"
+                }
+              ]
+            },
+            "requestDigest": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "requestDigest"
+          ],
+          "additionalProperties": false
+        },
+        "scenario": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+        },
         "obligations": {
           "minItems": 1,
           "maxItems": 128,
@@ -105,6 +228,18 @@
               "pattern": "\\S"
             },
             "revision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16384,
+              "pattern": "\\S"
+            },
+            "environment": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16384,
+              "pattern": "\\S"
+            },
+            "dataIdentity": {
               "type": "string",
               "minLength": 1,
               "maxLength": 16384,
@@ -196,6 +331,10 @@
             "maximum": 8388608
           },
           "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "expectedSha256": {
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"
           }

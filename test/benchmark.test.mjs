@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { root, put, json } from './helpers.mjs';
-import { digest } from '../evals/benchmark/scripts/baseline.mjs';
+import { digest, readSnapshotFile } from '../evals/benchmark/scripts/baseline.mjs';
 import { captureDesignRecords } from '../evals/benchmark/scripts/design-records.mjs';
+import { expectedCheckNames } from '../evals/benchmark/scripts/grade-contract.mjs';
 
 const pack = join(root, 'evals/benchmark');
 function script(name, ...args) {
@@ -28,6 +29,21 @@ async function raw() {
 const grade = (run, scenario = 'campaign-cross-repo', timeout) =>
   script('grade.mjs', scenario, run, ...(timeout ? [String(timeout)] : []));
 const solved = (run) => assert.equal(script('reference-solve.mjs', join(run, 'project')).status, 0);
+const completeOracle = (scenario) => {
+  const checks = expectedCheckNames(scenario).map((name) => ({ name, pass: true }));
+  return {
+    checks,
+    passedChecks: checks.length,
+    totalChecks: checks.length,
+    operationalFailure: null,
+    oracle: {
+      version: 1,
+      id: 'campaign-evaluator-v1',
+      expectedRegressionAssertions: 4,
+      completedRegressionAssertions: 4,
+    },
+  };
+};
 
 test('design record capture is bounded, layout independent and does not follow links or private receipts', async () => {
   const project = await mkdtemp(join(tmpdir(), 'clinx-record-test-'));
@@ -44,6 +60,17 @@ test('design record capture is bounded, layout independent and does not follow l
   assert.equal(snapshot.files[0].sha256, digest('reviewable proposal'));
   await put(join(project, 'oversize.md'), 'x'.repeat(2 * 1024 * 1024 + 1));
   await assert.rejects(captureDesignRecords(project), /size limit/);
+});
+
+test('benchmark snapshot reads enforce byte bounds and reject symbolic links', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'clinx-snapshot-read-'));
+  const path = join(directory, 'source.txt');
+  await put(path, 'data');
+  assert.equal((await readSnapshotFile(path, 4)).content.toString('utf8'), 'data');
+  await assert.rejects(readSnapshotFile(path, 3), /size limit/);
+  await symlink(path, join(directory, 'alias.txt'));
+  await assert.rejects(readSnapshotFile(join(directory, 'alias.txt')));
+  await assert.rejects(readSnapshotFile(directory), /size limit/);
 });
 
 test('benchmark preparation refuses existing directories, files and symlinks without removing data', async () => {
@@ -304,12 +331,10 @@ test('aggregation retains planned missing, invalid and unknown runs without inve
   await json(join(dir, `result-${scenario}-baseline-1.json`), {
     version: 2,
     evaluation: 'passed',
-    checks: [{ name: 'observed', pass: true }],
+    ...completeOracle(scenario),
     scenario,
     arm: 'baseline',
     passed: true,
-    passedChecks: 1,
-    totalChecks: 1,
     metrics: {
       phase1ElapsedMs: 1000,
       phase2ElapsedMs: null,
@@ -335,12 +360,10 @@ test('aggregation retains planned missing, invalid and unknown runs without inve
   await json(join(dir, 'result-campaign-cross-repo-baseline-1.json'), {
     version: 2,
     evaluation: 'passed',
-    checks: [{ name: 'observed', pass: true }],
+    ...completeOracle('campaign-cross-repo'),
     scenario: 'campaign-cross-repo',
     arm: 'baseline',
     passed: true,
-    passedChecks: 1,
-    totalChecks: 1,
     metrics: { phase1ElapsedMs: 0, phase1AgentOutcome: 'success' },
   });
   data = JSON.parse(script('aggregate.mjs', dir).stdout);

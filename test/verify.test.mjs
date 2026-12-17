@@ -24,6 +24,78 @@ test('successful evidence replays read-only, then becomes stale after a source e
   assert.equal(stale.status, 2);
   assert.equal(stale.out.verdict.applicability, 'stale');
 });
+test('run-only checks preserve actual observations without reusing mutable runtime state', async () => {
+  const dir = await fixture((c) => {
+    c.checks.push({
+      id: 'live-service',
+      source: 'main',
+      description: 'Observe mutable runtime state',
+      command: [
+        process.execPath,
+        '-e',
+        'process.exit(require("fs").readFileSync("runtime-state.txt","utf8")==="healthy"?0:1)',
+      ],
+      result: { format: 'exit-code' },
+      reuse: 'run-only',
+    });
+  });
+  const contractPath = join(dir, 'clinx/tasks/change/contract.json');
+  const agreement = JSON.parse(await readFile(contractPath, 'utf8'));
+  agreement.obligations.push({
+    id: 'runtime',
+    description: 'Live service is healthy',
+    claims: ['local'],
+    checks: ['live-service'],
+  });
+  await json(contractPath, agreement);
+  await put(join(dir, 'runtime-state.txt'), 'healthy');
+  const first = cli(dir, 'verify', 'change', '--run');
+  assert.equal(first.status, 0, first.err);
+  assert.equal(first.out.verdict.decision, 'supported');
+  assert.deepEqual(first.out.verdict.runtimeEvidence, {
+    state: 'observed-this-run',
+    checks: ['live-service'],
+    inputApplicability: 'current',
+    observedDecision: 'supported',
+  });
+  await put(join(dir, 'runtime-state.txt'), 'unhealthy');
+  const old = cli(dir, 'reconcile', 'change', '--receipt', first.out.receipt);
+  assert.equal(old.status, 2, old.err);
+  assert.equal(old.out.verdict.applicability, 'unknown');
+  assert.equal(old.out.verdict.runtimeEvidence.state, 'historical');
+  assert.equal(old.out.verdict.runtimeEvidence.inputApplicability, 'current');
+  assert.equal(old.out.verdict.runtimeEvidence.observedDecision, 'supported');
+  assert.equal(old.out.verdict.decision, 'unresolved');
+  assert.equal(
+    old.out.verdict.checks.find((check) => check.id === 'live-service').observation,
+    'pass',
+  );
+  assert.deepEqual(
+    old.out.verdict.obligations.map((o) => o.disposition),
+    ['satisfied', 'unresolved'],
+  );
+  const latest = cli(dir, 'verify', 'change', '--run');
+  assert.equal(latest.status, 1, latest.err);
+  assert.equal(
+    latest.out.verdict.checks.find((check) => check.id === 'live-service').observation,
+    'fail',
+  );
+  const failedReplay = cli(dir, 'reconcile', 'change', '--receipt', latest.out.receipt);
+  assert.equal(failedReplay.status, 2, failedReplay.err);
+  assert.equal(failedReplay.out.verdict.runtimeEvidence.observedDecision, 'failed');
+  assert.equal(failedReplay.out.verdict.runtimeEvidence.inputApplicability, 'current');
+  assert.equal(failedReplay.out.verdict.decision, 'unresolved');
+  assert.equal(
+    failedReplay.out.verdict.checks.find((check) => check.id === 'live-service').observation,
+    'fail',
+  );
+  await put(join(dir, 'src/input.txt'), 'changed');
+  const stale = cli(dir, 'reconcile', 'change', '--receipt', first.out.receipt).out.verdict;
+  assert.equal(stale.applicability, 'stale');
+  assert.equal(stale.runtimeEvidence.inputApplicability, 'stale');
+  assert.equal(stale.runtimeEvidence.observedDecision, 'unresolved');
+});
+
 for (const [name, code, expected] of [
   ['nonzero', 'process.exit(7)', 1],
   ['malformed', 'process.stdout.write("not xml")', 2],
@@ -297,4 +369,76 @@ writeFileSync('report.xml', '<testsuite>' + Array.from({length: 60000}, (_, i) =
     skipped: 0,
   });
   assert.equal(cli(dir, 'reconcile', 'change', '--receipt', failed.out.receipt).status, 1);
+});
+
+test('Node unmatched test filters cannot satisfy default JUnit minimum through a file-level entry', async () => {
+  const dir = await fixture((c) => {
+    c.checks[0].command = [
+      process.execPath,
+      '--test',
+      '--test-reporter=junit',
+      '--test-name-pattern=__UNMATCHED_CONTROL__',
+      'src/selection.test.cjs',
+    ];
+    c.checks[0].result = { format: 'junit', from: 'stdout' };
+  });
+  await put(
+    join(dir, 'src/selection.test.cjs'),
+    "require('node:test')('actual behavior',()=>require('node:fs').writeFileSync('actually-ran','yes'));",
+  );
+  const result = cli(dir, 'verify', 'change', '--run');
+  assert.equal(result.status, 2, result.err);
+  const receipt = JSON.parse(await readFile(join(dir, result.out.receipt), 'utf8'));
+  assert.equal(receipt.checks[0].exitCode, 0);
+  assert.match(receipt.checks[0].reason, /file-level.*expectedTests/s);
+  await assert.rejects(readFile(join(dir, 'actually-ran')), { code: 'ENOENT' });
+  assert.equal(cli(dir, 'reconcile', 'change', '--receipt', result.out.receipt).status, 2);
+});
+
+test('explicitly reviewed file assertions remain supported but missing expected named tests do not', async () => {
+  for (const expectedTests of [
+    [],
+    ['test#src/file-assertions.cjs'],
+    ['test#intended named behavior'],
+  ]) {
+    const dir = await fixture((c) => {
+      c.checks[0].command = [
+        process.execPath,
+        '--test',
+        '--test-reporter=junit',
+        'src/file-assertions.cjs',
+      ];
+      c.checks[0].result = { format: 'junit', from: 'stdout', expectedTests };
+    });
+    await put(join(dir, 'src/file-assertions.cjs'), "require('node:assert/strict').equal(1,1);");
+    const result = cli(dir, 'verify', 'change', '--run');
+    assert.equal(
+      result.status,
+      expectedTests.includes('test#src/file-assertions.cjs') ? 0 : 2,
+      result.err,
+    );
+  }
+});
+
+test('saved passing fields cannot promote unreviewed file-level reports on reconciliation', async () => {
+  const dir = await fixture((c) => {
+    c.checks[0].command = [
+      process.execPath,
+      '--test',
+      '--test-reporter=junit',
+      'src/file-assertions.cjs',
+    ];
+    c.checks[0].result = { format: 'junit', from: 'stdout' };
+  });
+  await put(join(dir, 'src/file-assertions.cjs'), '');
+  const run = cli(dir, 'verify', 'change', '--run');
+  assert.equal(run.status, 2, run.err);
+  const path = join(dir, run.out.receipt),
+    receipt = JSON.parse(await readFile(path, 'utf8'));
+  receipt.checks[0].observation = 'pass';
+  receipt.checks[0].reason = 'Old permissive interpretation';
+  await json(path, receipt);
+  const result = cli(dir, 'reconcile', 'change', '--receipt', run.out.receipt);
+  assert.equal(result.status, 2, result.err);
+  assert.match(result.out.verdict.checks[0].reason, /file-level/);
 });

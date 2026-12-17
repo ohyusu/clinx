@@ -1,25 +1,27 @@
-import { randomUUID } from 'node:crypto';
-import { readdir, realpath, rename, unlink } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { readdir, realpath } from 'node:fs/promises';
+import { join } from 'node:path';
 import { z } from 'zod';
-import {
-  boundedPath,
-  compareText,
-  makePrivateDir,
-  readBounded,
-  sha256,
-  withLock,
-  writeNew,
-} from './files.js';
+import { compareText, readBounded, sha256, withLock } from './files.js';
 import { CliError } from './output.js';
 import { version } from './version.js';
+import {
+  applyFileChanges,
+  equal,
+  optionalFile,
+  bundledSkillNames as skillNames,
+} from './install-files.js';
+
+export {
+  projectResourceSkill,
+  listResourceSkills,
+  manageResourceSkill,
+} from './install-resource.js';
 
 const packageAsset = (...parts: string[]) => join(import.meta.dirname, '..', ...parts);
 const recordPath = '.clinx/install/state.json';
 const legacyRecordPath = 'clinx/installation.json';
 const entryPath = 'clinx/agent-entry.md';
 type Agent = 'codex' | 'generic';
-const skillNames = ['clinx-delivery', 'clinx-knowledge'] as const;
 const skillPath = (agent: Agent, name: (typeof skillNames)[number]) =>
   (agent === 'codex' ? '.agents/skills/' : 'clinx/skills/') + name;
 const fileSchema = z
@@ -37,11 +39,11 @@ type Installation = z.infer<typeof installationSchema>;
 function assetProvenance(record: Installation | null, packaged: Map<string, Buffer>) {
   const sameVersionDifferentAssets = Boolean(
     record &&
-      record.packageVersion === version &&
-      (record.files.length !== packaged.size ||
-        record.files.some(
-          (file) => !packaged.has(file.path) || sha256(packaged.get(file.path)!) !== file.sha256,
-        )),
+    record.packageVersion === version &&
+    (record.files.length !== packaged.size ||
+      record.files.some(
+        (file) => !packaged.has(file.path) || sha256(packaged.get(file.path)!) !== file.sha256,
+      )),
   );
   return {
     packageRoot: packageAsset(),
@@ -61,14 +63,6 @@ type Change = {
   after: Buffer | null;
 };
 
-async function optionalFile(root: string, path: string): Promise<Buffer | null> {
-  try {
-    return await readBounded(await boundedPath(root, path, true));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
-    throw error;
-  }
-}
 async function installation(root: string) {
   const bytes = await optionalFile(root, recordPath);
   if (!bytes) {
@@ -213,39 +207,6 @@ async function plan(root: string, action: 'init' | 'update' | 'remove', agent?: 
   };
 }
 
-const equal = (a: Buffer | null, b: Buffer | null) =>
-  a === null ? b === null : b !== null && a.equals(b);
-async function replace(root: string, path: string, before: Buffer | null, after: Buffer | null) {
-  if (!equal(await optionalFile(root, path), before))
-    throw new CliError(
-      'INSTALLATION_CHANGED',
-      'File changed during operation: ' + path,
-      'Stop concurrent editors/writers, inspect the file and preview again.',
-    );
-  if (equal(before, after)) return;
-  if (!after) {
-    await unlink(await boundedPath(root, path));
-    return;
-  }
-  await makePrivateDir(root, dirname(path));
-  if (!before) {
-    await writeNew(await boundedPath(root, path, true), after);
-    return;
-  }
-  const staged = path + '.' + randomUUID() + '.tmp';
-  await writeNew(await boundedPath(root, staged, true), after);
-  try {
-    if (!equal(await optionalFile(root, path), before))
-      throw new Error('File changed during operation: ' + path);
-    await rename(await boundedPath(root, staged), await boundedPath(root, path));
-  } finally {
-    try {
-      await unlink(await boundedPath(root, staged, true));
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
-  }
-}
 function rejectConflicts(changes: Change[]) {
   const conflicts = changes.filter((c) => c.status === 'conflict');
   if (conflicts.length)
@@ -269,55 +230,7 @@ async function applyPlan(root: string, action: 'init' | 'update' | 'remove', age
       ...p.changes.filter((c) => !equal(c.before, c.after)),
       { path: recordPath, before: p.saved.bytes, after: afterRecord },
     ].filter((c) => !equal(c.before, c.after));
-    const backup = changes.some((c) => c.before) ? '.clinx/install/backups/' + randomUUID() : null;
-    if (backup) {
-      for (const change of changes.filter((c) => c.before)) {
-        await makePrivateDir(root, backup + '/' + dirname(change.path));
-        await writeNew(await boundedPath(root, backup + '/' + change.path, true), change.before!);
-      }
-      await writeNew(
-        await boundedPath(root, backup + '/operation.json', true),
-        JSON.stringify(
-          {
-            action,
-            files: changes.map((c) => ({
-              path: c.path,
-              before: c.before ? sha256(c.before) : null,
-              after: c.after ? sha256(c.after) : null,
-            })),
-          },
-          null,
-          2,
-        ),
-      );
-    }
-    const completed: typeof changes = [];
-    try {
-      for (const change of changes) {
-        await replace(root, change.path, change.before, change.after);
-        completed.push(change);
-      }
-    } catch (error) {
-      const unrestored: string[] = [];
-      for (const change of completed.reverse()) {
-        try {
-          await replace(root, change.path, change.after, change.before);
-        } catch {
-          unrestored.push(change.path);
-        }
-      }
-      throw new CliError(
-        'INSTALLATION_WRITE_FAILED',
-        'Installation write failed: ' + (error instanceof Error ? error.message : String(error)),
-        (unrestored.length
-          ? 'Restore after inspection: ' + unrestored.join(', ') + '. '
-          : 'Completed file changes were rolled back. ') +
-          (backup
-            ? 'Original files are in ' + backup + '. '
-            : 'Inspect any remaining empty directories. ') +
-          'A crash or concurrent external writer requires manual reconciliation.',
-      );
-    }
+    const backup = await applyFileChanges(root, action, changes);
     return { p, backup };
   });
 }

@@ -27,5 +27,30 @@
       "claims": ["local-product"],
       "external": "Use a browser against the current build to verify both roles, submission, refresh, read action, validation and offline feedback. HTTP tests do not establish these interactions; observation attachments do not automatically satisfy this obligation."
     }
+  ],
+  "scenarios": [
+    {
+      "id": "persist-and-authorize",
+      "title": "Reader saves a recommendation and librarian marks it read",
+      "surfaces": ["web", "service"],
+      "entry": "Start the example using its README and open the printed loopback URL",
+      "preconditions": [
+        "Use a new isolated data file and the built-in demo identities",
+        "Record the running build and keep external services out of this local case"
+      ],
+      "steps": [
+        "As the demo reader, submit a valid title and author",
+        "Reload the browser and confirm the saved recommendation remains",
+        "Attempt the librarian-only API action with the reader identity",
+        "Switch to the demo librarian, mark the recommendation read and reload"
+      ],
+      "expected": [
+        "A saved recommendation persists across reload and ordinary server restart",
+        "The server rejects the reader performing the librarian-only action",
+        "The browser shows the librarian update and exposes validation and failed requests"
+      ],
+      "recovery": "Stop only the owned example server; retain or remove its isolated data file as agreed. Do not remove another run’s data.",
+      "obligations": ["http-state", "browser-journey"]
+    }
   ]
 }

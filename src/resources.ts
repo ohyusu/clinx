@@ -7,6 +7,13 @@ import { version } from './version.js';
 const packageRoot = resolve(import.meta.dirname, '..');
 export const exampleCatalog = [
   {
+    name: 'candidate-delivery',
+    path: 'examples/candidate-delivery',
+    description:
+      'Real local builds and HTTP version changes, with independent consumer checks and retained feedback',
+    requires: 'Node.js 22.16+',
+  },
+  {
     name: 'platform-observation',
     path: 'examples/platform-observation',
     description:

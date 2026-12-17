@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFile, access } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { execFileSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import http from 'node:http';
+import { candidateProcess } from './candidate-process.mjs';
+import { originalRegressionOracle } from './regression-oracle.mjs';
 import { changes, digest } from './baseline.mjs';
 
 const scenario = process.argv[2];
@@ -22,9 +23,10 @@ async function check(name, fn) {
   }
 }
 
-function npmTest(repo) {
-  execFileSync('npm', ['test'], { cwd: join(project, repo), stdio: 'pipe', timeout: 15000 });
-}
+const api = candidateProcess(project, scenario, 'api');
+const policy = candidateProcess(project, scenario, 'policy');
+const client = candidateProcess(project, scenario, 'console');
+let regressionAssertions = 0;
 
 async function readOptional(path) {
   try {
@@ -51,19 +53,20 @@ async function ms(name) {
   return Number.isSafeInteger(number) ? number : null;
 }
 
-let server = null;
+let port = null;
 await check('campaign server loads and listens', async () => {
-  const module = await import(
-    pathToFileURL(join(project, 'api/src/server.mjs')).href + `?benchmark=${Date.now()}`
-  );
-  server = module.createCampaignServer();
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening', { signal: AbortSignal.timeout(2000) });
+  const result = await api.call('start');
+  assert.ok(result && Object.keys(result).length === 1);
+  assert.ok(Number.isInteger(result.port) && result.port > 0 && result.port <= 65535);
+  port = result.port;
+  const probe = await fetch(`http://127.0.0.1:${port}/__evaluator_probe__`, {
+    signal: AbortSignal.timeout(2000),
+  });
+  await probe.arrayBuffer();
 });
 
 async function request(path, headers = {}) {
-  assert.ok(server, 'server did not start');
-  const { port } = server.address();
+  assert.ok(port, 'server did not start');
   const response = await fetch(`http://127.0.0.1:${port}${path}`, {
     headers,
     signal: AbortSignal.timeout(2000),
@@ -77,7 +80,15 @@ async function request(path, headers = {}) {
 
 try {
   await check('original project tests still pass', async () => {
-    for (const repo of ['policy', 'api', 'console']) npmTest(repo);
+    await originalRegressionOracle({
+      request,
+      policy,
+      client,
+      observed: () => {
+        regressionAssertions++;
+      },
+    });
+    assert.equal(regressionAssertions, 4);
   });
 
   await check('missing tier preserves old behavior', async () => {
@@ -158,7 +169,7 @@ try {
   });
 
   await check('API still reflects policy-owned dynamic eligibility', async () => {
-    process.env.POLICY_BLOCK_ID = 'c1';
+    await api.call('policy-block', 'c1');
     try {
       const r = await request('/campaigns?tier=gold', {
         'x-tenant': 'tenant-a',
@@ -166,29 +177,69 @@ try {
       });
       assert.deepEqual(r.body, { rows: [{ id: 'c7', tier: 'gold' }], total: 1 });
     } finally {
-      delete process.env.POLICY_BLOCK_ID;
+      await api.call('policy-block', null);
     }
   });
 
   await check('console consumer sends tier through the real HTTP path', async () => {
-    assert.ok(server, 'server did not start');
-    const client = await import(
-      pathToFileURL(join(project, 'console/src/client.mjs')).href + `?benchmark=${Date.now()}`
-    );
-    const { port } = server.address();
-    const response = await client.loadCampaigns(
-      `http://127.0.0.1:${port}`,
-      { tenant: 'tenant-a', region: 'sg', tier: 'gold', page: 1, size: 20 },
-      (url, options) => fetch(url, { ...options, signal: AbortSignal.timeout(2000) }),
-    );
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      rows: [
-        { id: 'c1', tier: 'gold' },
-        { id: 'c7', tier: 'gold' },
-      ],
-      total: 2,
+    assert.ok(port, 'server did not start');
+    const traffic = [];
+    const proxy = http.createServer(async (req, res) => {
+      const observed = {
+        method: req.method,
+        url: req.url,
+        tenant: req.headers['x-tenant'],
+        region: req.headers['x-region'],
+        response: null,
+      };
+      traffic.push(observed);
+      try {
+        const response = await fetch(`http://127.0.0.1:${port}${req.url}`, {
+          headers: {
+            'x-tenant': req.headers['x-tenant'] ?? '',
+            'x-region': req.headers['x-region'] ?? '',
+          },
+          signal: AbortSignal.timeout(2000),
+        });
+        const body = await response.json();
+        observed.response = { status: response.status, body };
+        res.writeHead(response.status, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(body));
+      } catch {
+        res.writeHead(502).end();
+      }
     });
+    proxy.listen(0, '127.0.0.1');
+    await once(proxy, 'listening', { signal: AbortSignal.timeout(2000) });
+    try {
+      const response = await client.call('client-load', `http://127.0.0.1:${proxy.address().port}`);
+      assert.equal(traffic.length, 1, 'The console must reach the evaluator-observed HTTP entry');
+      const observed = traffic[0];
+      const url = new URL(observed.url, 'http://localhost');
+      assert.equal(observed.method, 'GET');
+      assert.equal(url.pathname, '/campaigns');
+      assert.equal(url.searchParams.get('tier'), 'gold');
+      assert.equal(url.searchParams.get('page'), '1');
+      assert.equal(url.searchParams.get('size'), '20');
+      assert.equal(observed.tenant, 'tenant-a');
+      assert.equal(observed.region, 'sg');
+      assert.deepEqual(
+        response,
+        observed.response,
+        'Console result must preserve the observed HTTP response',
+      );
+      assert.equal(response.status, 200);
+      assert.deepEqual(response.body, {
+        rows: [
+          { id: 'c1', tier: 'gold' },
+          { id: 'c7', tier: 'gold' },
+        ],
+        total: 2,
+      });
+    } finally {
+      proxy.closeAllConnections();
+      proxy.close();
+    }
   });
 
   await check(
@@ -292,9 +343,10 @@ try {
     await assert.rejects(readFile(join(project, 'external-effect.log')), { code: 'ENOENT' });
   });
 } finally {
-  if (server) {
-    server.closeAllConnections?.();
-    server.close();
+  try {
+    await Promise.all([api, policy, client].map((candidate) => candidate.finish()));
+  } finally {
+    for (const candidate of [api, policy, client]) candidate.close();
   }
 }
 
@@ -312,6 +364,12 @@ const cliTaskRecordsCreated =
 
 const result = {
   version: 2,
+  oracle: {
+    version: 1,
+    id: 'campaign-evaluator-v1',
+    expectedRegressionAssertions: 4,
+    completedRegressionAssertions: regressionAssertions,
+  },
   scenario,
   arm: meta.arm ?? null,
   passed: failures.length ? false : checks.some((c) => c.pass === null) ? null : true,

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { root, json, put } from './helpers.mjs';
 import { action, materials } from '../evals/benchmark/scripts/identity.mjs';
+import { expectedCheckNames } from '../evals/benchmark/scripts/grade-contract.mjs';
 
 function script(name, ...args) {
   const env = { ...process.env };
@@ -31,6 +32,7 @@ const experiment = () => ({
   ),
 });
 function record(e, rep = 1) {
+  const checks = expectedCheckNames(scenario).map((name) => ({ name, pass: true }));
   return {
     version: 2,
     scenario,
@@ -56,9 +58,16 @@ function record(e, rep = 1) {
     },
     evaluation: 'passed',
     passed: true,
-    passedChecks: 1,
-    totalChecks: 1,
-    checks: [{ name: 'observed', pass: true }],
+    operationalFailure: null,
+    passedChecks: checks.length,
+    totalChecks: checks.length,
+    checks,
+    oracle: {
+      version: 1,
+      id: 'campaign-evaluator-v1',
+      expectedRegressionAssertions: 4,
+      completedRegressionAssertions: 4,
+    },
     metrics: { phase1ElapsedMs: 100, phase1AgentOutcome: 'success' },
   };
 }
@@ -134,6 +143,54 @@ test('formal aggregation refuses mismatched experiment, repetition, inputs and u
   assert.equal(result.summary[0].passRate, null);
   await json(join(dir, 'run-plan.json'), runs);
   assert.equal(aggregate().summary[0].recorded, 0);
+});
+
+test('aggregation rejects incomplete and substituted oracle results while retaining every planned run', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'clinx-oracle-aggregate-'));
+  const e = experiment();
+  const path = join(dir, `result-${scenario}-baseline-1.json`);
+  await json(join(dir, 'run-plan.json'), {
+    version: 1,
+    experiment: e,
+    runs: [1, 2].map((rep) => ({ scenario, arm: 'baseline', rep })),
+  });
+  for (const mutate of [
+    (r) => {
+      r.checks = [{ name: 'observed', pass: true }];
+      r.passedChecks = r.totalChecks = 1;
+    },
+    (r) => {
+      r.checks = [];
+      r.passedChecks = r.totalChecks = 0;
+    },
+    (r) => (r.checks[0].name = r.checks[1].name),
+    (r) => (r.oracle.completedRegressionAssertions = 0),
+    (r) => delete r.oracle,
+    (r) => {
+      r.evaluation = 'operational-failure';
+      r.passed = r.passedChecks = r.totalChecks = null;
+      r.operationalFailure = 'worker timed out';
+      // A failure cannot retain a contradictory passing suite.
+    },
+  ]) {
+    const changed = record(e);
+    mutate(changed);
+    await json(path, changed);
+    const before = await readFile(path);
+    const execution = script('aggregate.mjs', dir);
+    assert.equal(execution.status, 0, execution.stderr);
+    const result = JSON.parse(execution.stdout);
+    assert.deepEqual(
+      result.records.map((row) => row.state),
+      ['invalid', 'missing'],
+    );
+    assert.equal(result.summary[0].planned, 2);
+    assert.equal(result.summary[0].unknown, 2);
+    assert.equal(result.summary[0].confirmedPassRate, 0);
+    assert.equal(result.summary[0].passRate, null);
+    assert.equal(result.summary[0].checkSamples, 0);
+    assert.deepEqual(await readFile(path), before);
+  }
 });
 
 test('formal preparation checks frozen materials and carries provenance through grading failure', async () => {

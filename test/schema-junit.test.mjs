@@ -137,3 +137,37 @@ test('supported JUnit metadata is not interpreted as outcome text', () => {
     '<testsuite name="suite"><properties><property name="word" value="failure"/></properties><testcase name="x"><properties/><system-out><![CDATA[<failure> is sample text]]></system-out></testcase><system-err>skipped is a log word</system-err></testsuite>';
   assert.equal(parseJUnit(report).passed, 1);
 });
+
+test('Node-style file entries retain reported counts but require separate identity review', () => {
+  for (const [name, file] of [
+    ['test/example.test.cjs', '/project/test/example.test.cjs'],
+    ['./test/example.test.cjs', '/project/test/example.test.cjs'],
+    ['test\\example.test.cjs', 'C:\\project\\test\\example.test.cjs'],
+    ['/project/a.cjs', '/project/a.cjs'],
+  ]) {
+    const result = parseJUnit(
+      `<testsuites><testcase classname="test" name="${name}" file="${file}"/></testsuites>`,
+    );
+    assert.equal(result.total, 1);
+    assert.equal(result.passed, 1);
+    assert.equal(result.tests[0].fileLevel, true);
+  }
+  for (const attrs of [
+    'classname="test" name="named behavior" file="/project/a.cjs"',
+    'classname="PolicyTest" name="a.cjs" file="/project/a.cjs"',
+    'classname="test" name="a.cjs"',
+    'classname="test" name="a.cjs" file="/project/not-a.cjs"',
+  ])
+    assert.equal(
+      parseJUnit(`<testsuites><testcase ${attrs}/></testsuites>`).tests[0].fileLevel,
+      undefined,
+    );
+  const merged = mergeJUnit([
+    parseJUnit(
+      '<testsuites><testcase classname="test" name="a.cjs" file="/project/a.cjs"/></testsuites>',
+    ),
+    parseJUnit('<testsuite><testcase classname="C" name="behavior"/></testsuite>'),
+  ]);
+  assert.equal(merged.tests[0].fileLevel, true);
+  assert.equal(merged.passed, 2);
+});

@@ -22,6 +22,14 @@ Resolve the facts needed for this action, not a complete environment inventory:
 | How is it stopped or recovered? | Owned process/operation, stop rule, retry/reconciliation and effect-recovery limits     |
 
 Keep reusable answers in the existing guide; task-specific IDs stay in the task.
+For repeated consumer verification, retain a concise scenario: actual entry, required
+identity/data, steps, expected effects, linked acceptance and recovery. Reuse existing
+QA cases rather than creating a parallel catalog. Separate preparing data or opening
+an entry from observing the requested effect. On dynamic clients include the host and
+bundle identity; on native clients include the installed build and device/runtime.
+Do not replace a missing device or host observation with a browser-only result.
+The optional task `scenarios` field can preserve these declarations; it neither
+executes the steps nor establishes that the linked checks cover them.
 Distinguish unavailable, untested and observed-working. File presence is not readiness.
 Use cheap toolchain probes when they distinguish a setup problem; do not substitute
 a shortcut for the actual build lifecycle. Reused outputs need source/toolchain/
@@ -100,6 +108,13 @@ Conversely, a successful CLI record does not expand what the underlying check ob
 
 ## Diagnose, repair, and recheck
 
+When feedback returns, resume the original task and reproduce its expected versus
+observed behavior on the identified target. Retain the scenario, target/build and
+reported task basis separately from current local capture. Inspect intervening changes;
+an old consumer report and a new local pass can both be accurate. Keep the reproducer,
+repair and relevant recheck connected. Record resolution only after reviewing evidence
+for the reported behavior, and preserve failures and corrections in history.
+
 Preserve the useful error, localize its layer, and choose an observation that separates
 plausible causes. Zero tests call for selection/report inspection; unchanged effects
 for request/state/read-back inspection; ordering failures for concurrency/version
@@ -110,6 +125,14 @@ For a remote action distinguish accepted, running, terminal success/failure, can
 and unknown. Match the actual target/artifact and operation, not echoed inputs or
 another job's "latest" result. For an unknown write, query the existing operation or
 use its supported same-operation replay before considering a new write.
+
+When a tool returns a temporary file reference, inspect the referenced bytes and
+correlate their actual identity with the request before interpreting success. Retain
+a unique snapshot immediately; a mutable path or successful outer envelope is not
+the result itself. Serialize collection when the tool shares output locations, but
+still check identities because other processes can write them. Compute any expected
+digest from the same reviewed bytes, not a later read of the original path. Preserve
+mismatches as diagnostics and resolve their cause rather than relabeling the result.
 
 An interrupted worker, unreadable required result or invalid mandatory check is not
 a pass. Evidence-storage failure does not establish that an operation never ran.

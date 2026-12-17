@@ -59,6 +59,43 @@ The standard suite also checks benchmark preparation safety, a relocated CLI run
 committed scope violations, confirmation-review binding, drift ownership, grader
 timeouts and missing-result accounting. These deterministic tests make no model calls.
 
+The campaign benchmark owns its regression assertions and test entrypoint on the
+evaluator side. It checks the original policy, API pagination and console URL behavior
+against candidate code without using the candidate's `npm test`, test files or test
+reports as the grading oracle. Candidate modules run in a separate process from the
+assertions. A passing result requires the complete expected check set and a matching
+worker exit; an empty, malformed or incomplete result cannot become a pass.
+Project tests still matter to delivery and review; this fixed oracle does not discover
+or replace every project test. This process boundary is not a hostile-code sandbox.
+
+### Native Java/Web delivery and runtime feedback
+
+From a built source checkout, run the optional cross-repository browser check with
+an installed JDK 17+, Maven, and Playwright/Chromium. Supply the Playwright module
+path and, optionally, an existing parent directory for retained evidence:
+
+```sh
+CLINX_JAVA_HOME=/path/to/jdk17 node test/java-web-delivery-browser-check.mjs /path/to/playwright
+```
+
+Set `CLINX_BROWSER_EXECUTABLE` to use an installed Chromium-compatible browser.
+The check creates two isolated Git repositories and reuses the Maven reactor's
+shared eligibility policy and the candidate-delivery HTTP harness. It uses an
+isolated Maven settings file and a separate dependency cache; the first build
+may retrieve public dependencies. `CLINX_MAVEN_LOCAL_REPO` selects a reviewed
+public dependency cache, and `CLINX_MAVEN_OFFLINE=1` forbids Maven network access.
+It retains the actual JARs, source hashes, HTTP responses, named JUnit reports,
+Clinx receipts, consumer and workbench screenshots, original feedback and successor.
+
+The fixed evaluator checks exact tier filtering before pagination, totals, server-owned
+tenant/region, invalid input and wrong runtime versions. The actual browser performs
+the filtering and next-page actions. The repair changes Java and Web source, not
+the shared policy or evaluator. Runtime-only receipts retain the observed results;
+reading them later does not establish that the service is still running or accepted.
+The fixture performs a deterministic source repair, not an independent Agent run.
+It is not a remote QA integration, sandbox, production deployment or effectiveness study.
+All owned services are stopped at the end; the retained evidence is historical.
+
 ## Agent evaluation protocol
 
 For wrong-knowledge safety, fresh-session retrieval and longitudinal drift, use the
@@ -93,7 +130,8 @@ node evals/prepare.mjs bulk-reset skill
 ```
 
 Each invocation creates an isolated project, `request.md` and `initial-inputs.json`
-with hashes. Greenfield starts empty; brownfield uses only the unextended picker
+with hashes. An optional final output directory after the arm must not already exist;
+otherwise preparation uses a new temporary directory. Greenfield starts empty; brownfield uses only the unextended picker
 source/tests and neutral run instructions, never its clinx config or task contract.
 Cold-start provides only a PRD and sibling service/viewer directories: no clinx
 configuration, map or completed solution. It runs with existing Node and no third-party
@@ -114,6 +152,35 @@ keep the same product semantics and authority. Preparation launches no agent/pro
 command and installs nothing. Give only prepared inputs to an authorized agent, not
 the original clinx checkout's evaluator or solution files. Preparation tests compare
 all raw project file hashes across the three arms; only treatment material differs.
+
+### Optional local Codex pair
+
+With an authorized native Codex CLI and a built checkout, run one local pilot:
+
+```sh
+node evals/run-codex-pair.mjs /path/to/new-pilot cold-start MODEL_ID
+```
+
+The output directory must be new. This explicitly starts one baseline turn and one
+Skill + CLI turn, sequentially in fresh contexts with the same requested model,
+medium reasoning effort, workspace-write sandbox request, disabled tool network
+and no approval prompts. It uses the native account; it does not log in, install
+anything, retry a failed turn, or fall back to a different model. An optional final
+argument sets the per-arm deadline in milliseconds (default 180000). Both input
+manifests, evaluation-tool hashes and the common raw input digest are recorded before execution. Each arm rechecks its prepared material before launch; a changed input is retained as `input-drift`, not executed. Keep the local request, protocol, native JSONL/stderr and execution records private.
+
+A nonzero exit, missing terminal event, failed turn, timeout or truncated trace
+never establishes a completed turn. An exit of zero from the runner means both
+native turns completed and their candidate byte manifests were captured, not that either candidate satisfies the requirement. The runner records changed paths and the file-byte digest at each turn's end; symbolic links, unsupported entries and capture limits remain unresolved rather than accepted. Before grading, run:
+
+```sh
+node evals/run-codex-pair.mjs --verify-candidate /path/to/new-pilot/baseline
+```
+
+This read-only check requires a completed turn and matching captured bytes. It does not bind file modes, empty directories, Git metadata, dependency contents or later changes. The runner does not execute candidate code or grade submissions. Review scope, freeze candidate sources, then use the independent evaluator and real consumer checks. Token counts are recorded only from a completed native turn; costs and
+acceptance remain unknown. One fixed-order pair is diagnostic, not a controlled
+repeated study. Native settings and separate directories are not proof of hardened
+isolation; use an authorized disposable environment without private data.
 
 After a cold-start run, an evaluator can execute:
 
@@ -407,11 +474,146 @@ only verifies that existing CLI fields retain the agreement, local referenced-fi
 drift invalidates old bindings, and a manual pass does not approve an external claim.
 It does not prove that an agent pauses correctly or that enterprise approvals are enforced.
 
+## Real-team delivery study
+
+Use this extension when evaluating the complete PRD-to-acceptance product. It is a
+study protocol, not an implemented capability or a completed team/competitor result.
+Retain the historical pilot and the isolated evaluations above.
+
+| Arm | Treatment                                                           | Question                                                       |
+| --- | ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| A   | The team's current workflow, including its normal tools             | Does adoption improve actual team work?                        |
+| B   | The same agent host without clinx                                   | What does the host already achieve?                            |
+| C   | The same host with clinx                                            | What does clinx add, including its setup and maintenance cost? |
+| D   | A suitable complete competitor, when equivalent access is available | How does the complete product compare?                         |
+
+Keep B/C host, model, engineering-platform access, raw inputs and authority matched;
+record the clinx method/CLI as the treatment. D includes its native orchestration and
+model choices; report it separately as a whole-system comparison.
+Unavailable access means "not run", not a simulated competitor result. Keep normal
+capabilities in every baseline. Use the existing Skill/CLI ablation only when its
+marginal value is the question.
+
+Select actual requirements covering Web/service, client/service and a cross-engineering
+change with real consumers. Include PRD-only input and optional visual designs. Real
+business owners, engineers, QA and reviewers perform their actual responsibilities;
+agents impersonating these roles are isolated exercises. Match or randomize comparable
+tasks and disclose learning/order effects. Do not treat a second implementation by
+the same person as an independent fresh task.
+
+The delivery endpoint is the authorized business owner's acceptance of the current
+candidate after experiencing it, including feedback and verified repair on the same
+requirement. Record the first candidate separately. A model turn, successful tests,
+a PR, or an accessible preview alone cannot establish that endpoint. Match preview
+builds and acceptance to the actual candidate and repository revision set.
+
+Measure total active person-time across all roles; elapsed time from explicit start
+to acceptance, including separately identified waits; manual continuation/context
+transfer; rework and defects; recovery time and duplicate effects; and review/experience
+cost. Charge setup, model, platform and adapter maintenance costs separately as well.
+A feedback message count is not a substitute for human time. Predeclare the quality
+criteria, unacceptable regressions and defect observation period. Assess quality
+non-inferiority and efficiency improvement independently, retaining uncertainty,
+failed/abandoned tasks and the denominators. Faster incomplete work is not a gain.
+
+### Delivery counterexamples
+
+Run faults in an authorized isolated environment; preserve the real-team study as a
+separate source of evidence. These are required observations, not a claim of current coverage.
+
+| Case                                                              | Required observation                                                                                                                                                      |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PRD uploaded before start; duplicate start request                | No implementation before explicit start; repeated admission resolves the same delivery instead of dispatching it twice.                                                   |
+| External effect succeeds but its acknowledgement is lost          | Retain the original operation identity and reconcile its receipt/state. Keep unknown effects unresolved without replay or a new retry identity.                           |
+| Workbench disconnects, reloads or changes device during execution | Reattach to the same requirement/execution; unavailable observation does not imply failed execution or authorize a rerun.                                                 |
+| A repository, contract or environment changes after verification  | Preserve historical results while reassessing applicability to the current candidate; stale evidence cannot pass it.                                                      |
+| Permission is revoked while work waits, or a new target is needed | Check current authority before dispatch; pause only affected work for required authority, without restoring an obsolete grant.                                            |
+| Repository tests pass but Web/client consumption fails            | Verify actual consumer behavior, repair the integration and recheck; mocked or absent client validation stays explicitly limited.                                         |
+| Preview opens an old build, wrong account or expired environment  | Identify the candidate/build and access context; a live URL alone does not prove the intended result is usable.                                                           |
+| Acceptance feedback changes the candidate, or roles disagree      | Keep the same requirement and versioned feedback; resolve necessary business conflicts with the authorized owner, then verify and accept the new candidate independently. |
+
+### Minimum study record
+
+Reuse approved issue, host and engineering-platform records rather than introduce a
+new telemetry system. Keep only the references needed to reconstruct each result:
+requirement/attempt and arm; input and repository revisions; host/model/tool versions;
+start, first-candidate, feedback, recovery and acceptance times; actor roles and human
+time; original operation/receipt references; applicable authority; candidate/build and
+preview references; verification scope and result; acceptance actor, candidate and
+decision; costs, defects, failures and unknowns. Preserve execution outcome, observation
+availability/freshness, evidence applicability, authority, technical verification and
+business acceptance as separate facts. Missing values remain unknown. Publish only
+sanitized records, not private source, company information or raw credentials.
+
+### Compare current documented capabilities
+
+The following official pages were reviewed on 2026-10-25. They are documentation
+evidence, not competitor executions or measured team gains:
+
+- Codex documents [worktree isolation](https://learn.chatgpt.com/docs/environments/git-worktrees)
+  and [sandbox/approval controls](https://learn.chatgpt.com/docs/agent-approvals-security).
+  Use its existing capabilities in the host baseline.
+- Claude Code documents [session recovery](https://code.claude.com/docs/en/sessions),
+  including checking whether an interrupted tool took effect before repeating it, and
+  [file-checkpoint limits](https://code.claude.com/docs/en/checkpointing).
+  Do not claim that competitors universally replay unknown operations.
+- Devin documents [resumable agent workflows](https://docs.devin.ai/work-with-devin/dynamic-workflows)
+  and [browser testing/recordings](https://docs.devin.ai/work-with-devin/testing-and-recordings).
+  Continuity and visible testing alone are therefore insufficient differentiation.
+
+These documents do not establish the outcome of this study or universal external-effect
+recovery guarantees. Verify the exact product/version and scenario before claiming a
+gap or an advantage.
+
 ## Current measurement boundary
 
 This repository does not contain a completed, repeated baseline-versus-Skill study
-for these instructions. Deterministic controls validate the implementation
-and evaluator, not agent effectiveness. Self-review is not an independent trial.
+for these instructions or a completed real-team/competitor delivery study described above.
+Deterministic controls validate the implementation and evaluator, not agent effectiveness. Self-review is not an independent trial.
 Before claiming measured superiority, run the controlled protocol on representative
 authorized tasks, record costs and failures, and publish only sanitized, reproducible
 evidence. Do not transfer a result from one instruction revision to another.
+
+## Read existing benchmark results offline
+
+Use the benchmark's shared aggregator to inspect an existing experiment directory:
+
+```sh
+node evals/benchmark/scripts/report.mjs /path/to/results --json
+node evals/benchmark/scripts/report.mjs /path/to/results --html /path/to/reports/benchmark.html --locale en
+```
+
+The selected directory must contain its original `run-plan.json` and any already
+recorded `result-SCENARIO-ARM-REP.json` files. No clinx workspace configuration or model
+credential is needed to read them. The scripts are included in the package; run the
+same command from the checkout or installed package root. `--json` writes only to
+stdout. `--html` creates a standalone offline page; its parent directory must already
+exist, it must be outside the input experiment directory, and the filename must be new.
+Directory aliases and symlinks into the experiment are refused, as are existing output
+files. Choose a new filename when generating a later snapshot. Use `--locale zh-CN`
+for the Chinese page.
+
+The report reads the plan and result files directly through
+`evals/benchmark/scripts/aggregate-core.mjs`. This is also the only aggregation algorithm
+used by the existing `aggregate.mjs` command. Importing the shared function and using
+`report.mjs` do not write `aggregate.json`; the legacy aggregation command retains its
+documented write behavior. The offline page has no scripts, external assets or network
+requests. It does not launch agents, run a grader or candidate command, regrade a
+submission, or change experiment and release configuration.
+
+Read each scenario and treatment row with its full planned denominator. Missing,
+invalid and unresolved records remain unknown; `passRate` stays unknown until all
+planned verdicts exist. `confirmedPassRate` is confirmed passes divided by all planned
+runs. Time and check means display their known sample counts, and operational failures
+are separate from acceptance failures. A per-run “record available” label is a file
+validation state, not a passing verdict: the aggregate exposes acceptance totals, not
+individual run verdicts. Unexpected result files are listed and excluded. Legacy array
+plans are explicitly labeled as fixture diagnostics only.
+
+The frozen requested model, reasoning effort and material hashes remain visible.
+Recorded identity and runtime checks do not attest execution or prove the provider's
+actual model. This viewer cannot supply missing execution access, independent semantic
+review or model observations. Local usage metrics, archived JUnit comparisons and
+knowledge exercises retain their separate meanings; they are not combined into a
+quality or productivity score. A small sample remains descriptive. Review identifiers
+and recorded error details before sharing an exported page.

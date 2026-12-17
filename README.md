@@ -1,60 +1,102 @@
-# clinx — AI-native full-stack engineering
+# clinx — personal delivery and team collaboration
 
-clinx helps an agent turn a requirement and existing code into a working, verified result. It provides a portable engineering method, two agent Skills, and an optional CLI for tasks that need durable context or evidence.
+clinx brings projects, requirements, teams and reusable resources into one
+product. Plan and follow delivery in your local app; share requirements, services,
+knowledge, skills and results with a team. Code paths and execution stay on each
+developer's machine.
 
-[简体中文](README.zh-CN.md) · [Start](docs/en/cold-start.md) · [Hands-on tutorial](docs/en/hands-on.md) · [Documentation](docs/en/README.md)
+[简体中文](README.zh-CN.md) · [Install](docs/en/installation.md) · [Start](docs/en/cold-start.md) · [Documentation](docs/en/README.md)
 
-## Start with the requirement
+Install the reviewed local package using the [installation guide](docs/en/installation.md),
+then open clinx from a directory you own. The package requires macOS or Linux,
+Node.js 22.16 or later, and npm; it is not published to the npm registry.
 
-[Connect a reviewed Skill](docs/en/installation.md), or reuse a copy already available to your host or team. Skill-only use needs no Node.js runtime, CLI configuration, project map, or task JSON.
-
-Then give the agent the task in ordinary language:
-
-> Use clinx for this PRD: `<file or link>`, in our current product context.
-> Confirm the key design with me, then implement and verify it locally. Do not push or deploy.
-
-For low-risk work, you can authorize implementation in the initial request. Say when you want design, diagnosis, or review only. The agent inspects the relevant code and project tools, reuses existing capabilities, and asks when a product decision or additional authority is actually needed. See [collaboration and authorization](docs/en/collaboration.md).
-
-A useful handoff tells you:
-
-- what changed and which existing capabilities were reused;
-- how to run, exercise, and stop the result;
-- what was observed, including relevant failure cases;
-- what remains unresolved or unverified.
-
-Full-stack describes the boundaries required by the outcome. It does not require every task to add a UI, API, and database.
-
-## What clinx supports
-
-| Task                           | How clinx helps                                                                      |
-| ------------------------------ | ------------------------------------------------------------------------------------ |
-| Build from zero                | Settle the necessary decisions and run a complete slice early                        |
-| Change an existing system      | Trace current semantics, ownership, and affected consumers                           |
-| Work across repositories       | Coordinate from one workspace without moving or initializing each repository         |
-| Resume interrupted work        | Recover intent, changes, and pending decisions without replaying operations blindly  |
-| Maintain engineering knowledge | Check current sources, correct stale guidance, and keep useful findings discoverable |
-
-The method is **Discover → Contract → Build → Verify → Learn**. These are questions to revisit during delivery, not five approval gates.
-
-- [`clinx-delivery`](skills/clinx-delivery/SKILL.md) guides software changes.
-- [`clinx-knowledge`](skills/clinx-knowledge/SKILL.md) guides investigations and reusable engineering knowledge.
-
-Both Skills work without the CLI. The [hands-on tutorial](docs/en/hands-on.md) starts from an unfinished PRD; the [knowledge tutorial](docs/en/knowledge.md) covers stale guidance, conflicting implementation, and later revalidation. Both use original synthetic projects.
-
-## Add the CLI when records help
-
-The CLI records task agreements, selected inputs, handoffs, checks, and local observations. It is useful for long-running work, cross-session handoffs, and repeatable verification. It does not call a model or replace project-native tools.
-
-The CLI is currently distributed from reviewed source or local release bundles; it is **not published to the npm registry**. It requires macOS or Linux, Node.js 22.16 or later, and npm. See [installation](docs/en/installation.md).
+## Open the product
 
 ```sh
-clinx status
-clinx COMMAND --help
+clinx open
 ```
 
-`clinx status` reports local setup and saved tasks without running checks or selecting work. Machine callers use `--json`. For task records, resumption, and exact command semantics, see [recorded delivery](docs/en/recorded-delivery.md), the [CLI reference](docs/en/cli.md), and [workspace ownership](docs/en/workspace.md).
+In an interactive terminal, clinx opens the system browser and prints its private
+local URL. Use `--no-browser` to open it yourself. Keep the terminal running; stopping
+the instance closes the local service and any team services or Codex process it started.
+
+Use **projects** to organize continuing delivery, **work** to express outcomes and
+acceptance, **resources** for service guidance, knowledge and skills, and **teams**
+for shared requirements, members and results. You can create or join a team before
+configuring a code workspace. Local source paths and execution permissions remain
+on each developer's machine.
+
+Project and resource edits are persistent and versioned. The team can retain actual
+attachments as well as authoritative links; archived projects and resource history
+remain available. A source URL, member statement or saved result is shown with its
+actual provenance and does not become an automatic acceptance decision.
+
+Use the [team delivery flow](docs/en/team-workflow.md) to adopt a reviewed requirement,
+share a group of exact result files, review acceptance item by item and continue saved
+feedback. Public GitHub issues and selected resource versions can be read, compared
+and explicitly adopted as task materials.
+
+### From a goal to a result
+
+With a local workspace and Codex connection ready, describe the desired result on
+Home and choose **Start delivery** (`开始交付`). When the project and source scope are
+unambiguous, this saves the requirement and starts its delivery in one action.
+A different retained draft is preserved; unclear scope or an unconfirmed earlier
+submission is resolved before continuing the original request.
+
+The current-work view puts execution and requests needing your decision first.
+**Plan and acceptance** is a compact, expandable summary; empty planning forms are
+not prerequisites. Normal engineering work uses a persistent native Codex Goal.
+Use an explicit planning entry for proposal-only work; a finished planning turn
+does not complete a delivery or release dependent work.
+
+Open the saved result to try its recorded experience entry and read the verification
+summary. Beside the exact result, **Send and continue editing** (`发送并继续修改`)
+saves and rereads the feedback, then continues with its exact ID, sequence and digest.
+**Record only** (`仅记录`) saves feedback without starting work. A technically
+completed Goal, an intact file and a passing check are separate from business acceptance.
+
+Starting work comes from an explicit action retained across navigation, not from URL
+parameters. Refresh and observation inspect existing work. An unknown submission or
+reply is reconciled against its original identity and is not automatically resubmitted.
+Native permissions and necessary approvals still apply; clinx does not expand them.
+
+After a local Codex restart, continuing delivery checks the original Goal and
+thread through the selected host. If an acknowledged Goal has an uncertain status,
+enter the continuation request and choose **Verify and continue** (`核对后继续`).
+A new delivery on the same requirement requires a freshly confirmed complete or
+paused Goal and an inactive thread. The earlier uncertain record is preserved;
+this check does not resume the old Goal or reuse its approval requests.
+
+Use `clinx open --allow-checks` when the separate project-check runner should be
+available, then review its plan before running it. `clinx workbench` remains
+compatible; `clinx review` provides a read-only default.
+
+Start with the [short product guide](docs/en/cold-start.md). For self-hosting, member
+permissions, consistent backup and recovery, see [team operations](docs/en/team-service.md).
+The [CLI reference](docs/en/cli.md) and [advanced local tools](docs/en/local-review.md)
+cover precise capabilities. The team service does not configure local agents,
+grant upstream permissions, or provision SSO and CI systems.
+
+## Use Skills with your existing agent
+
+The product does not require installing a Skill first. The independent
+[`clinx-delivery`](skills/clinx-delivery/SKILL.md) and
+[`clinx-knowledge`](skills/clinx-knowledge/SKILL.md) Skills are another way to
+use clinx's engineering method with an existing agent, including without the CLI.
+They guide software changes and reusable investigations through
+**Discover → Contract → Build → Verify → Learn**.
+
+See the [independent Skill setup](docs/en/installation.md#optional-use-skills-with-an-existing-agent),
+[hands-on delivery tutorial](docs/en/hands-on.md), and
+[knowledge tutorial](docs/en/knowledge.md). The
+[collaboration guide](docs/en/collaboration.md) explains how to express intent and
+authority; the [CLI reference](docs/en/cli.md) covers advanced automation and records.
 
 ## Scope and evidence
+
+For a readable review of one recorded task, use [delivery review and scenarios](docs/en/delivery-review.md).
 
 clinx is independent of application language, framework, and deployment platform. It reuses the project's own build, test, browser, and platform tools.
 

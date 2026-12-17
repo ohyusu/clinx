@@ -1,11 +1,62 @@
-# 安装、接入与维护 clinx
+# 安装并打开 clinx
 
 [English](../en/installation.md)
 
-Skill 指导 Agent 工作；需要可重复的本地记录、执行证据或工作区 Skill 管理时再使用 CLI。
-两者都不要求业务工程更换语言、包管理器、构建系统或部署工具。
+安装已审阅的本地发行包，即可使用项目、需求、团队和共享资源等产品能力。
+用 `clinx open` 打开；进入产品或创建团队不需要先安装 Skill，也不需要先运行
+`clinx init`。希望直接在已有 Agent 中协作时，可以独立使用后面的 Skill 接入方式。
 
-## 默认：接入 Skill 后直接提需求
+## 安装并打开产品
+
+0.6.0 以已审阅源码和本地发行包交付，尚未发布 npm 包。在本仓库公布经过核实的注册表身份前，
+不要仅按 `clinx` 这个名字下载包。GitHub 源码压缩包不等于可安装 CLI 包：后者包含编译后的
+运行时代码，并声明公开依赖。
+
+拿到已审阅的 `clinx-0.6.0.tgz` 后，在 macOS/Linux、Node.js 22.16+ 与 npm 环境安装：
+
+```sh
+npm install --global --ignore-scripts /path/to/clinx-0.6.0.tgz
+clinx --version
+clinx open
+```
+
+从希望用于本地工作的目录运行 `clinx open`，或用 `--root /path/to/workspace`
+指定目录。交互终端会自动打开系统浏览器；加 `--no-browser` 则由你打开打印的地址。
+保持终端运行。项目、工作、资源与团队的最短操作见[开始使用](cold-start.md)。
+
+包内包含 `npm-shrinkwrap.json`，锁定直接与传递依赖的版本和完整性摘要。
+安装仍需要注册表或已缓存的依赖；tarball 不是无依赖的离线可执行文件，安装不需要运行生命周期脚本。
+有组织要求时，使用已批准的镜像。这是 npm 为 CLI 应用提供的
+[可分发锁文件](https://docs.npmjs.com/cli/v11/configuring-npm/npm-shrinkwrap-json/)，不要求业务工程采用 npm。
+
+目前也可以从已审阅源码自行准备一次本地包：
+
+```sh
+git clone --branch engineering-workspace https://github.com/ohyusu/clinx.git
+cd clinx
+npm ci
+npm run bundle
+npm install --global --ignore-scripts ./artifacts/clinx-0.6.0/clinx-0.6.0.tgz
+clinx --version
+```
+
+运行前审阅源码与脚本；需要可复现性时固定已审阅提交。`bundle` 构建后在全新候选目录生成
+CLI 包、分别独立的交付与知识 Skill 压缩包和 `SHA256SUMS`，拒绝覆盖已有候选。维护者分发前应完成
+[发布检查](../../CONTRIBUTING.zh-CN.md#发布准备)。校验和检测字节变化，不证明发布者身份。
+这些命令不会发布 npm 包或创建 GitHub Release。
+
+团队与 CI 可以在独立工具目录固定同一 tarball，而非全局安装。例如已有团队工具目录 `/path/to/tools`：
+
+```sh
+npm install --prefix /path/to/tools --ignore-scripts --no-save /path/to/clinx-0.6.0.tgz
+/path/to/tools/node_modules/.bin/clinx --version
+```
+
+通过执行环境的正常配置，把该工具目录的 `node_modules/.bin` 加入 `PATH`。
+不要为了使用 clinx 向业务仓库添加 `package.json`。源码开发另行处理：贡献者运行
+`npm ci` 和 `npm run build` 后，可直接使用 `node bin/clinx.mjs`，不需要定义 shell 函数。
+
+## 可选：在已有 Agent 中使用 Skill
 
 保留完整且已审阅的 `skills/clinx-delivery` 或 `skills/clinx-knowledge` 目录，包括引用与许可；
 放到宿主支持的位置，或让 Agent 明确读取它的绝对 `SKILL.md` 路径。
@@ -20,52 +71,6 @@ Skill 指导 Agent 工作；需要可重复的本地记录、执行证据或工�
 后续在 Skill 可用的会话里直接表达需求与变化的限制。已知工程从当前上下文定位，缺失时才补工程或知识入口，见[上下文复用](project-context.md)。宿主提供安装能力时，可让它将完整 Skill 接入受支持的位置；新增安装仍遵守授权。独立知识问题可使用知识 Skill，不必先学习四种意图。
 
 个人宿主安装由宿主管理；团队版本化副本由团队评审更新；CLI 管理的工作区副本才使用 `clinx skill update`。选择一个维护方式，避免同名副本竞争。
-
-## 按需安装 CLI
-
-当前版本是源码/本地包预览版，尚未发布 npm 包。在本仓库公布经过核实的注册表身份前，
-不要仅按 `clinx` 这个名字下载包。GitHub 源码压缩包不等于可安装 CLI 包：后者包含编译后的
-运行时代码，并声明公开依赖。
-
-拿到已审阅的 `clinx-0.2.0-dev.0.tgz` 后，在 macOS/Linux、Node.js 22.16+ 与 npm 环境安装：
-
-```sh
-npm install --global --ignore-scripts /path/to/clinx-0.2.0-dev.0.tgz
-clinx --version
-clinx --help
-```
-
-包内包含 `npm-shrinkwrap.json`，锁定直接与传递依赖的版本和完整性摘要。
-安装仍需要注册表或已缓存的依赖；tarball 不是无依赖的离线可执行文件，安装不需要运行生命周期脚本。
-有组织要求时，使用已批准的镜像。这是 npm 为 CLI 应用提供的
-[可分发锁文件](https://docs.npmjs.com/cli/v11/configuring-npm/npm-shrinkwrap-json/)，不要求业务工程采用 npm。
-
-目前也可以从已审阅源码自行准备一次本地包：
-
-```sh
-git clone https://github.com/yusu1210/clinx.git
-cd clinx
-npm ci
-npm run bundle
-npm install --global --ignore-scripts ./artifacts/clinx-0.2.0-dev.0/clinx-0.2.0-dev.0.tgz
-clinx --version
-```
-
-运行前审阅源码与脚本；需要可复现性时固定已审阅提交。`bundle` 构建后在全新候选目录生成
-CLI 包、分别独立的交付与知识 Skill 压缩包和 `SHA256SUMS`，拒绝覆盖已有候选。维护者分发前应完成
-[发布检查](../../CONTRIBUTING.zh-CN.md#发布准备)。校验和检测字节变化，不证明发布者身份。
-这些命令不会发布 npm 包或创建 GitHub Release。
-
-团队与 CI 可以在独立工具目录固定同一 tarball，而非全局安装。例如已有团队工具目录 `/path/to/tools`：
-
-```sh
-npm install --prefix /path/to/tools --ignore-scripts --no-save /path/to/clinx-0.2.0-dev.0.tgz
-/path/to/tools/node_modules/.bin/clinx --version
-```
-
-通过执行环境的正常配置，把该工具目录的 `node_modules/.bin` 加入 `PATH`。
-不要为了使用 clinx 向业务仓库添加 `package.json`。源码开发另行处理：贡献者运行
-`npm ci` 和 `npm run build` 后，可直接使用 `node bin/clinx.mjs`，不需要定义 shell 函数。
 
 ## 接入工作区
 

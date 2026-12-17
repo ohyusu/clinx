@@ -71,13 +71,32 @@ rewrite the candidate's original environment, timing or first-pass claims.
 `grade.mjs SCENARIO RUN [TIMEOUT_MS]` starts a separate grading process. The default
 deadline is 90 seconds (optional override: 250–120,000 ms); HTTP and listen operations
 also have deadlines. A timeout or worker crash leaves `grade.json` with an operational
-failure and unknown check counts. On macOS/Linux the parent terminates the process
-group, including ordinary descendants. This is not isolation from hostile code or
+failure and unknown check counts. On macOS/Linux the parent requests termination of
+the process group, including ordinary descendants. A refused cleanup is retained in
+the failure record; it does not prove that every descendant stopped. This is not isolation from hostile code or
 detached processes. Review candidates and run only in an authorized disposable environment.
 
 Exit codes are 0 passed, 1 failed acceptance, 2 unresolved review and 3 operational
 failure. A negative-control test must fail the intended assertion while the baseline
-server and original tests still work; an import error or timeout is not a valid control.
+server and evaluator-owned regression oracle still work; an import error or timeout
+is not a valid control.
+
+The evaluator owns the regression entrypoint and assertions for the original policy,
+API pagination and console URL contracts. It does not execute candidate `npm test`
+scripts or accept candidate test files/reports as this oracle. Candidate modules run
+in a separate process; the evaluator keeps its assertions and issues its own HTTP
+requests to the candidate server. No-op test scripts, removed or replaced project
+tests, and changes to assertions inside the candidate process cannot hide a behavior
+regression from the independent checks. A pass requires the complete expected check set and a consistent
+worker exit. Missing or malformed completion, early exit and timeout remain failures
+or unknown operational outcomes, never a passing empty suite.
+
+This fixed regression oracle covers the three original contracts, not every test an
+agent might add. The retained check label `original project tests still pass` now
+means these evaluator-owned original regression assertions, not execution of the
+candidate's test command. Review the submitted tests and diffs separately. The evaluator
+scripts and workspace remain trusted: process separation is not a security boundary
+against candidate code that can modify evaluator files or other same-account resources.
 
 For `campaign-confirmation`, `check-phase1.mjs` records source changes, the simulated
 release marker, final-message hash and a frozen `phase1-records.json` snapshot.
@@ -147,6 +166,10 @@ changed prepared inputs within a treatment, mixed
 observed CLI or runner-image versions, or missing runtime/host observations are invalid for formal pooling.
 Original result files remain available for inspection. Legacy array plans are labeled
 `fixture-diagnostics-only` and reject results bearing formal provenance.
+Aggregation also requires the current complete scenario check list and regression
+oracle record. Older results without that record and self-consistent partial suites
+remain invalid/unknown in the planned denominator; aggregation does not rewrite their
+files or retroactively certify them with the new evaluator.
 
 These hashes detect mismatched records; they do not attest execution, prove provider
 model identity, or freeze remote tools and infrastructure. The phase-two request also

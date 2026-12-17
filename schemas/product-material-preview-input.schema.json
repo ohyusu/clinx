@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "taskId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,95}$"
+    },
+    "useAs": {
+      "type": "string",
+      "enum": [
+        "reference",
+        "requirement",
+        "method"
+      ]
+    },
+    "decision": {
+      "default": "adopt",
+      "type": "string",
+      "enum": [
+        "adopt",
+        "remove"
+      ]
+    }
+  },
+  "required": [
+    "taskId",
+    "useAs"
+  ],
+  "additionalProperties": false
+}

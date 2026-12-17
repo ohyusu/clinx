@@ -3,6 +3,8 @@ dist/
 schemas/
 npm-shrinkwrap.json
 **/.clinx/
+# Local product contracts and evidence preserve exact user-owned revision bytes.
+/clinx/tasks/
 **/target/
 coverage/
 *.tgz
